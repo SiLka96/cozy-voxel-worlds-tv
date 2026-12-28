@@ -518,7 +518,6 @@ class LocalRemoteServer(
             return
         }
 
-        val now = System.currentTimeMillis()
         val base = JSONObject(currentState.get())
         base.put("isPro", true)
         base.put("planId", skuId)
