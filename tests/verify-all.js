@@ -9,6 +9,7 @@
  */
 
 const assert = require('assert');
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -25,8 +26,35 @@ const state = {
   currentSuite: '',
   passed: 0,
   failed: 0,
+  skipped: 0,
   failures: []
 };
+
+function skip(name, reason) {
+  state.skipped += 1;
+  console.log('  [SKIP] ' + name + (reason ? ' — ' + reason : ''));
+}
+
+function sha256File(filePath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+}
+
+function listFilesRecursive(dir, baseDir) {
+  const rootBase = baseDir || dir;
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push.apply(out, listFilesRecursive(full, rootBase));
+    } else if (entry.isFile()) {
+      out.push(path.relative(rootBase, full).replace(/\\/g, '/'));
+    }
+  }
+  return out.sort();
+}
 
 function suite(name) {
   state.currentSuite = name;
@@ -505,14 +533,14 @@ async function main() {
     });
   });
 
-  await test('Pricing regions define $1.99/mo, $9.99/yr, and Lifetime $4.99–$6.99', function () {
+  await test('Pricing regions define $1.99/mo, $9.99/yr, and Lifetime > yearly ($12.99–$16.99)', function () {
     const regions = Object.values(CozyShared.PRICING_REGIONS);
     assert.ok(regions.length >= 3, 'Expected multiple pricing regions');
     regions.forEach(function (r) {
       assert.strictEqual(r.monthlyPriceUsd, 1.99, r.id + ' monthly should be 1.99');
       assert.strictEqual(r.yearlyPriceUsd, 9.99, r.id + ' yearly should be 9.99');
       assert.ok(
-        r.lifetimePriceUsd >= 4.99 && r.lifetimePriceUsd <= 6.99,
+        r.lifetimePriceUsd > r.yearlyPriceUsd && r.lifetimePriceUsd >= 12.99 && r.lifetimePriceUsd <= 16.99,
         r.id + ' lifetime out of range: ' + r.lifetimePriceUsd
       );
     });
@@ -599,6 +627,108 @@ async function main() {
     assert.ok(challenge.options.indexOf(challenge.answer) !== -1, 'Options must include answer');
     assert.strictEqual(CozyBilling.verifyParentalAnswer(challenge, challenge.answer), true);
     assert.strictEqual(CozyBilling.verifyParentalAnswer(challenge, challenge.answer + 1), false);
+  });
+
+  await test('CozyBilling.unlockPro() offline fallback (no fetch) returns { ok: false, isPro: false }', async function () {
+    const prevFetch = global.fetch;
+    global.fetch = undefined;
+    try {
+      const res = await CozyBilling.unlockPro('cozy_pro_lifetime', { offlineFallback: true });
+      assert.strictEqual(res.ok, false, 'Expected ok: false when fetch is unavailable');
+      assert.strictEqual(res.isPro, false, 'Expected isPro: false when fetch is unavailable');
+    } finally {
+      global.fetch = prevFetch;
+    }
+  });
+
+  await test('applyStatePatch with lockSoundMix: true (Pro) preserves sounds across worldId change', function () {
+    const proState = CozyShared.createDefaultState();
+    proState.isPro = true;
+    proState.lockSoundMix = true;
+    proState.sounds = { fire: 12, rain: 88, wind: 23, stream: 44, waves: 55, whitenoise: 66 };
+    const savedMix = Object.assign({}, proState.sounds);
+    const res = CozyShared.applyStatePatch(proState, { worldId: 'night-rain-train' }, { now: 1000 });
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.state.worldId, 'night-rain-train');
+    assert.deepStrictEqual(res.state.sounds, savedMix, 'Expected sound mix to stay locked across worldId change');
+  });
+
+  await test('Sound presets CRUD (saveSoundPreset / applySoundPresetId / deleteSoundPresetId) in Pro', function () {
+    const proState = CozyShared.createDefaultState();
+    proState.isPro = true;
+    proState.sounds = { fire: 70, rain: 40, wind: 10, stream: 0, waves: 0, whitenoise: 15 };
+
+    const saved = CozyShared.applyStatePatch(
+      proState,
+      { saveSoundPreset: { id: 'qa_preset_1', name: 'QA Cozy Mix' } },
+      { now: 2000 }
+    );
+    assert.strictEqual(saved.ok, true);
+    assert.strictEqual(saved.state.soundPresets.length, 1);
+    assert.strictEqual(saved.state.soundPresets[0].id, 'qa_preset_1');
+
+    const changed = CozyShared.applyStatePatch(
+      saved.state,
+      { sounds: { fire: 5, rain: 5, wind: 5, stream: 5, waves: 5, whitenoise: 5 } },
+      { now: 2100 }
+    );
+    assert.strictEqual(changed.ok, true);
+    assert.strictEqual(changed.state.sounds.fire, 5);
+
+    const applied = CozyShared.applyStatePatch(
+      changed.state,
+      { applySoundPresetId: 'qa_preset_1' },
+      { now: 2200 }
+    );
+    assert.strictEqual(applied.ok, true);
+    assert.strictEqual(applied.state.sounds.fire, 70);
+    assert.strictEqual(applied.state.sounds.rain, 40);
+
+    const deleted = CozyShared.applyStatePatch(
+      applied.state,
+      { deleteSoundPresetId: 'qa_preset_1' },
+      { now: 2300 }
+    );
+    assert.strictEqual(deleted.ok, true);
+    assert.strictEqual(deleted.state.soundPresets.length, 0);
+  });
+
+  await test('computeFocusTick transitions work -> break when now >= state.focusEndsAt', function () {
+    const base = CozyShared.createDefaultState();
+    base.focusMode = '25_5';
+    base.focusPhase = 'work';
+    base.focusEndsAt = 50000;
+
+    const before = CozyShared.computeFocusTick(base, 49999);
+    assert.strictEqual(before.transitioned, false);
+    assert.strictEqual(before.focusPhase, 'work');
+
+    const after = CozyShared.computeFocusTick(base, 50000);
+    assert.strictEqual(after.transitioned, true);
+    assert.strictEqual(after.focusPhase, 'break');
+    assert.strictEqual(after.focusEndsAt, 50000 + 5 * 60000);
+  });
+
+  await test('weatherOverride (snow in Pro), eveningRitual: true, and favorites work (favorites in Free)', function () {
+    const freeState = CozyShared.createDefaultState();
+    const favRes = CozyShared.applyStatePatch(
+      freeState,
+      { favorites: ['campfire-village'] },
+      { now: 3000 }
+    );
+    assert.strictEqual(favRes.ok, true, 'favorites must work in Free tier');
+    assert.deepStrictEqual(favRes.state.favorites, ['campfire-village']);
+
+    const proState = CozyShared.createDefaultState();
+    proState.isPro = true;
+    const envRes = CozyShared.applyStatePatch(
+      proState,
+      { weatherOverride: 'snow', eveningRitual: true },
+      { now: 3100 }
+    );
+    assert.strictEqual(envRes.ok, true);
+    assert.strictEqual(envRes.state.weatherOverride, 'snow');
+    assert.strictEqual(envRes.state.eveningRitual, true);
   });
 
   // -------------------------------------------------------------------------
@@ -794,24 +924,29 @@ async function main() {
       assert.ok(status === 403 || status === 404, 'Expected 403 or 404, got ' + status);
     });
 
+    await test('POST /api/billing/unlock with fake platformReceipt and no challenge returns 403', async function () {
+      const res = await httpRequest(port, '/api/billing/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skuId: 'cozy_pro_lifetime',
+          platformReceipt: 'fake-receipt'
+        })
+      });
+      assert.strictEqual(res.status, 403, 'Expected 403 for fake receipt without challenge, got ' + res.status);
+    });
+
     await test('Oversized payload (> 16384 bytes) returns 413', async function () {
       const bigBody = JSON.stringify({ pad: 'a'.repeat(17000) });
-      let status = 0;
-      try {
-        const res = await httpRequest(port, '/api/state', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Content-Length': Buffer.byteLength(bigBody)
-          },
-          body: bigBody
-        });
-        status = res.status;
-      } catch (_err) {
-        // Some clients see socket reset after req.destroy()
-        status = 413;
-      }
-      assert.strictEqual(status, 413);
+      const res = await httpRequest(port, '/api/state', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(bigBody)
+        },
+        body: bigBody
+      });
+      assert.strictEqual(res.status, 413);
     });
 
     await test('Invalid JSON returns 400', async function () {
@@ -850,17 +985,19 @@ async function main() {
     'cozy-voxel-worlds-roku-channel-v1.0.0.zip',
     'cozy-voxel-worlds-roku-screensaver-v1.0.0.zip',
     'cozy-voxel-worlds-store-kit-v1.0.0.zip',
-    'cozy-voxel-worlds-tvos-project-v1.0.0.zip',
     'cozy-voxel-worlds-web-pwa-v1.0.0.zip',
     'SHA256SUMS.txt'
   ];
 
-  await test('All 8 release packages + SHA256SUMS.txt exist and are non-empty', function () {
+  await test('All 7 release packages + SHA256SUMS.txt exist and are non-empty (zero tvOS)', function () {
     expectedReleases.forEach(function (name) {
       const p = path.join(releasesDir, name);
       assert.ok(fs.existsSync(p), 'Missing release artifact: ' + name);
       assert.ok(fs.statSync(p).size > 0, 'Empty release artifact: ' + name);
     });
+    const allFiles = fs.readdirSync(releasesDir);
+    const tvosFiles = allFiles.filter(function (f) { return /tvos/i.test(f); });
+    assert.strictEqual(tvosFiles.length, 0, 'Unexpected tvOS file(s) in releases/: ' + tvosFiles.join(', '));
   });
 
   await test('CozyVoxelWorlds-1.0.0.wgt starts with ZIP magic PK\\x03\\x04', function () {
@@ -910,14 +1047,62 @@ async function main() {
     assert.ok(buildGradlePath && fs.readFileSync(buildGradlePath, 'utf8').indexOf('billing-ktx:7.1.1') !== -1, 'Missing billing-ktx:7.1.1');
   });
 
-  await test('Apple tvOS SwiftUI + StoreKit 2 files exist', function () {
-    const tvosFiles = [];
-    walkFiles(path.join(ROOT, 'platforms', 'tvos'), tvosFiles);
-    const swiftFiles = tvosFiles.filter(function (f) { return f.endsWith('.swift'); });
-    assert.ok(swiftFiles.length >= 2, 'Expected at least 2 Swift files in platforms/tvos');
-    const combined = swiftFiles.map(function (f) { return fs.readFileSync(f, 'utf8'); }).join('\n');
-    assert.ok(combined.indexOf('SwiftUI') !== -1, 'Expected SwiftUI usage');
-    assert.ok(combined.indexOf('StoreKit') !== -1, 'Expected StoreKit 2 usage');
+  await test('releases/SHA256SUMS.txt matches all release files and contains zero tvOS entries', function () {
+    const sumsPath = path.join(releasesDir, 'SHA256SUMS.txt');
+    assert.ok(fs.existsSync(sumsPath), 'Missing releases/SHA256SUMS.txt');
+    const lines = fs.readFileSync(sumsPath, 'utf8')
+      .split(/\r?\n/)
+      .map(function (l) { return l.trim(); })
+      .filter(Boolean);
+    assert.ok(lines.length > 0, 'SHA256SUMS.txt is empty');
+
+    const listed = new Set();
+    lines.forEach(function (line) {
+      assert.strictEqual(/tvos/i.test(line), false, 'Unexpected tvOS entry in SHA256SUMS.txt: ' + line);
+      const m = /^([a-f0-9]{64})\s+\*?(.+)$/i.exec(line);
+      assert.ok(m, 'Malformed SHA256SUMS.txt line: ' + line);
+      const expectedHash = m[1].toLowerCase();
+      const fileName = m[2].trim();
+      const fullPath = path.join(releasesDir, fileName);
+      assert.ok(fs.existsSync(fullPath), 'Missing file referenced in SHA256SUMS.txt: ' + fileName);
+      const actualHash = sha256File(fullPath).toLowerCase();
+      assert.strictEqual(actualHash, expectedHash, 'SHA-256 mismatch for ' + fileName);
+      listed.add(fileName);
+    });
+
+    const releaseFiles = fs.readdirSync(releasesDir).filter(function (name) {
+      return name !== 'SHA256SUMS.txt' && fs.statSync(path.join(releasesDir, name)).isFile();
+    });
+    releaseFiles.forEach(function (fileName) {
+      assert.ok(listed.has(fileName), 'Release file missing from SHA256SUMS.txt: ' + fileName);
+    });
+  });
+
+  await test('Local WOFF2 fonts (inter-latin.woff2, inter-cyrillic.woff2) exist with wOF2 magic', function () {
+    const WOFF2_MAGIC = Buffer.from([0x77, 0x4f, 0x46, 0x32]);
+    ['inter-latin.woff2', 'inter-cyrillic.woff2'].forEach(function (fontName) {
+      const fontPath = path.join(ROOT, 'public', 'fonts', fontName);
+      assert.ok(fs.existsSync(fontPath), 'Missing font: public/fonts/' + fontName);
+      const buf = fs.readFileSync(fontPath);
+      assert.ok(buf.length > 4, 'Font file too small: public/fonts/' + fontName);
+      assert.ok(
+        buf.subarray(0, 4).equals(WOFF2_MAGIC),
+        'Invalid wOF2 magic for public/fonts/' + fontName
+      );
+    });
+  });
+
+  await test('Roku posters (540x405, 290x218) in platforms/roku/images/ match exact IHDR dimensions', function () {
+    const rokuChecks = [
+      { file: path.join(ROOT, 'platforms', 'roku', 'images', 'roku-poster-fhd-540x405.png'), w: 540, h: 405 },
+      { file: path.join(ROOT, 'platforms', 'roku', 'images', 'roku-poster-hd-290x218.png'), w: 290, h: 218 }
+    ];
+    rokuChecks.forEach(function (c) {
+      assert.ok(fs.existsSync(c.file), 'Missing Roku poster: ' + path.relative(ROOT, c.file));
+      const dim = readPngDimensions(c.file);
+      assert.strictEqual(dim.width, c.w, path.basename(c.file) + ' width mismatch');
+      assert.strictEqual(dim.height, c.h, path.basename(c.file) + ' height mismatch');
+    });
   });
 
   await test('Store PNG icons, banners, and all 6 1920x1080 screenshots match exact dimensions', function () {
@@ -960,16 +1145,34 @@ async function main() {
     }
   });
 
+  await test('public/ matches platforms/android-tv/app/src/main/assets/public/ (SHA-256 asset-drift)', function () {
+    const androidPublicDir = path.join(ROOT, 'platforms', 'android-tv', 'app', 'src', 'main', 'assets', 'public');
+    assert.ok(fs.existsSync(androidPublicDir), 'Missing platforms/android-tv/app/src/main/assets/public');
+    const srcFiles = listFilesRecursive(publicDir);
+    const drifts = [];
+    for (let i = 0; i < srcFiles.length; i += 1) {
+      const rel = srcFiles[i];
+      const srcPath = path.join(publicDir, rel);
+      const dstPath = path.join(androidPublicDir, rel);
+      if (!fs.existsSync(dstPath)) {
+        drifts.push('missing in android-tv: ' + rel);
+      } else if (sha256File(srcPath) !== sha256File(dstPath)) {
+        drifts.push('hash mismatch: ' + rel);
+      }
+    }
+    assert.strictEqual(drifts.length, 0, 'Asset drift detected: ' + drifts.join('; '));
+  });
+
   for (const androidBin of [
     'CozyVoxelWorlds-tv-release-1.0.0.apk',
     'CozyVoxelWorlds-tv-playstore-1.0.0.aab'
   ]) {
-    await test('Optional Android artifact ' + androidBin + ' is valid ZIP (> 100 KB) if present', function () {
-      const binPath = path.join(releasesDir, androidBin);
-      if (!fs.existsSync(binPath)) {
-        console.log('        NOTE  ' + androidBin + ' not present locally yet (built in CI) — skipped');
-        return;
-      }
+    const binPath = path.join(releasesDir, androidBin);
+    if (!fs.existsSync(binPath)) {
+      skip('Optional Android artifact ' + androidBin + ' (> 100 KB ZIP)', 'not present locally yet (built in CI)');
+      continue;
+    }
+    await test('Optional Android artifact ' + androidBin + ' is valid ZIP (> 100 KB)', function () {
       const stat = fs.statSync(binPath);
       assert.ok(stat.size > 100 * 1024, androidBin + ' must be > 100 KB, got ' + stat.size + ' bytes');
       const fd = fs.openSync(binPath, 'r');
@@ -984,7 +1187,7 @@ async function main() {
   // Final Summary
   // -------------------------------------------------------------------------
   console.log('\n==============================================================');
-  console.log('SUMMARY: ' + state.passed + ' passed, ' + state.failed + ' failed');
+  console.log('SUMMARY: ' + state.passed + ' passed, ' + state.failed + ' failed, ' + state.skipped + ' skipped');
   if (state.failed > 0) {
     console.log('\nFailures:');
     state.failures.forEach(function (f) {

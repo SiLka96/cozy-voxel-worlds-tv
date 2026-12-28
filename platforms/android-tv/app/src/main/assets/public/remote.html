@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0e0c0a">
   <title>Cozy Voxel Worlds TV — Remote</title>
-  <link rel="stylesheet" href="/remote.css">
+  <link rel="stylesheet" href="./remote.css">
 </head>
 <body>
   <div class="app-shell">
@@ -82,6 +82,14 @@
       </div>
 
       <div class="mixer-channels" id="mixerChannels"></div>
+
+      <div class="control-group" id="soundPresetsBlock" style="margin-top:12px;">
+        <div class="section-head" style="margin-bottom:6px;">
+          <span class="control-label" id="soundPresetsLabel">Пресеты микса</span>
+          <button type="button" class="pill-btn" id="saveMixBtn">Save Mix</button>
+        </div>
+        <div class="pill-row" id="soundPresetChips"></div>
+      </div>
     </section>
 
     <!-- 14 Worlds Grid -->
@@ -90,6 +98,7 @@
         <h2 id="worldsTitle">Миры (14)</h2>
         <span class="section-hint" id="worldsHint">3 бесплатно · 11 Pro</span>
       </div>
+      <div class="pill-row" id="sequencerPoolPills" style="margin-bottom:10px;"></div>
       <div class="worlds-grid" id="worldsGrid"></div>
     </section>
 
@@ -99,6 +108,14 @@
         <h2 id="timeTitle">Время суток</h2>
       </div>
       <div class="pill-row" id="timePills"></div>
+      <div class="control-group" style="margin-top:10px;">
+        <div class="control-label" id="seasonLabel">Сезон</div>
+        <div class="pill-row" id="seasonPills"></div>
+      </div>
+      <div class="control-group" style="margin-top:10px;">
+        <div class="control-label" id="weatherLabel">Погода</div>
+        <div class="pill-row" id="weatherPills"></div>
+      </div>
     </section>
 
     <!-- Sleep Timer -->
@@ -108,6 +125,15 @@
         <span class="section-hint" id="sleepCountdown"></span>
       </div>
       <div class="pill-row" id="sleepPills"></div>
+      <div class="toggle-row" style="margin-top:10px;">
+        <div>
+          <div class="control-label" id="eveningRitualLabel">Вечерний ритуал</div>
+          <div class="control-sub" id="eveningRitualSub">Плавное приглушение за 10 мин до сна</div>
+        </div>
+        <button type="button" role="switch" aria-checked="false" class="switch" id="eveningRitualToggle">
+          <span class="switch-thumb"></span>
+        </button>
+      </div>
     </section>
 
     <!-- Display & OLED Controls -->
@@ -127,6 +153,19 @@
         <button type="button" role="switch" aria-checked="true" class="switch active" id="oledToggle">
           <span class="switch-thumb"></span>
         </button>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="control-label" id="lockMixLabel">Фиксировать микс звуков</div>
+          <div class="control-sub" id="lockMixSub">Сохранять громкость каналов при смене миров</div>
+        </div>
+        <button type="button" role="switch" aria-checked="false" class="switch" id="lockMixToggle">
+          <span class="switch-thumb"></span>
+        </button>
+      </div>
+      <div class="control-group" style="margin-top:10px;">
+        <div class="control-label" id="focusModeLabel">Фокус / Помодоро</div>
+        <div class="pill-row" id="focusPills"></div>
       </div>
     </section>
 
@@ -198,8 +237,8 @@
     </div>
   </div>
 
-  <script src="/shared.js"></script>
-  <script src="/billing.js"></script>
-  <script src="/remote.js"></script>
+  <script src="./shared.js"></script>
+  <script src="./billing.js"></script>
+  <script src="./remote.js"></script>
 </body>
 </html>

@@ -1,3 +1,21 @@
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   --bg: #0c0a08;
   --bg-elevated: #161310;
@@ -10,7 +28,7 @@
   --gold-glow: rgba(224, 169, 88, 0.3);
   --text: #f6efe4;
   --text-muted: #a69a8a;
-  --text-dim: #73685a;
+  --text-dim: #9C9080;
   --green: #4ade80;
   --amber: #f59e0b;
   --red: #f87171;
@@ -30,9 +48,10 @@ html, body {
   background: radial-gradient(circle at top, #1f1710 0%, var(--bg) 52%);
   background-color: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   line-height: 1.4;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .hidden {
@@ -42,7 +61,7 @@ html, body {
 .app-shell {
   max-width: 540px;
   margin: 0 auto;
-  padding: 14px 14px calc(32px + env(safe-area-inset-bottom, 0px));
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(32px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -121,11 +140,12 @@ html, body {
 
 .pill-btn {
   appearance: none;
+  min-height: 44px;
   border: 1px solid var(--card-border-subtle);
   background: #211c17;
   color: var(--text);
   border-radius: var(--radius-pill);
-  padding: 7px 13px;
+  padding: 7px 14px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -149,9 +169,10 @@ html, body {
 
 .pro-badge-btn {
   appearance: none;
+  min-height: 44px;
   border: none;
   border-radius: var(--radius-pill);
-  padding: 7px 13px;
+  padding: 7px 14px;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -593,12 +614,14 @@ html, body {
 }
 
 .btn-gold-sm {
-  padding: 7px 12px;
+  min-height: 44px;
+  padding: 7px 14px;
   font-size: 11px;
 }
 
 .btn-gold-lg {
   width: 100%;
+  min-height: 48px;
   padding: 13px 18px;
   font-size: 14px;
 }
@@ -606,6 +629,7 @@ html, body {
 .btn-outline-lg {
   appearance: none;
   width: 100%;
+  min-height: 48px;
   padding: 13px 18px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--gold);
@@ -618,11 +642,12 @@ html, body {
 
 .btn-ghost-sm {
   appearance: none;
+  min-height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: transparent;
   color: var(--text);
   border-radius: var(--radius-pill);
-  padding: 6px 11px;
+  padding: 6px 14px;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -630,8 +655,8 @@ html, body {
 
 .icon-close {
   appearance: none;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: #231e19;
@@ -710,7 +735,8 @@ html, body {
 }
 
 .region-row .pill-btn {
-  padding: 5px 10px;
+  min-height: 44px;
+  padding: 6px 12px;
   font-size: 11px;
   white-space: nowrap;
 }
@@ -830,6 +856,7 @@ html, body {
 
 .gate-option-btn {
   appearance: none;
+  min-height: 48px;
   padding: 13px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -891,4 +918,113 @@ html, body {
   .pro-perks {
     grid-template-columns: 1fr;
   }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .sheet-backdrop {
+    background: rgba(5, 4, 3, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   Wave 1 Backlog Components: Focus Pill, Favorites, Sound Presets & Ritual
+   ========================================================================== */
+.focus-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.world-fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--card-border-subtle);
+  background: rgba(255, 245, 230, 0.04);
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.world-fav-btn:active {
+  transform: scale(0.94);
+}
+
+.world-fav-btn.is-fav {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.sound-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--card-border-subtle);
+}
+
+.sound-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--card-border-subtle);
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.sound-preset-chip.is-active {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.ritual-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid var(--card-border);
+  color: var(--gold-bright);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
 }

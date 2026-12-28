@@ -247,8 +247,50 @@
     ctx.restore();
   }
 
+  var glowSpriteCache = new Map();
+  var MAX_GLOW_SPRITES = 24;
+
+  function getGlowSprite(color) {
+    var key = String(color || '#ffffff').toLowerCase();
+    if (glowSpriteCache.has(key)) {
+      return glowSpriteCache.get(key);
+    }
+    var size = 64;
+    var off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    var gctx = off.getContext('2d');
+    var half = size * 0.5;
+    var g = gctx.createRadialGradient(half, half, half * 0.04, half, half, half);
+    g.addColorStop(0, rgba(color, 1));
+    g.addColorStop(0.42, rgba(color, 0.38));
+    g.addColorStop(1, rgba(color, 0));
+    gctx.fillStyle = g;
+    gctx.fillRect(0, 0, size, size);
+
+    if (glowSpriteCache.size >= MAX_GLOW_SPRITES) {
+      var oldestKey = glowSpriteCache.keys().next().value;
+      var oldSprite = glowSpriteCache.get(oldestKey);
+      glowSpriteCache.delete(oldestKey);
+      if (oldSprite) {
+        oldSprite.width = 0;
+        oldSprite.height = 0;
+      }
+    }
+    glowSpriteCache.set(key, off);
+    return off;
+  }
+
   function drawGlowOrb(ctx, x, y, radius, color, alpha) {
     if (radius <= 0.5 || alpha <= 0.01) return;
+    if (typeof document !== 'undefined' && document.createElement) {
+      var sprite = getGlowSprite(color);
+      var prevAlpha = ctx.globalAlpha;
+      ctx.globalAlpha = prevAlpha * clamp(alpha, 0, 1);
+      ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+      ctx.globalAlpha = prevAlpha;
+      return;
+    }
     var g = ctx.createRadialGradient(x, y, radius * 0.04, x, y, radius);
     g.addColorStop(0, rgba(color, alpha));
     g.addColorStop(0.42, rgba(color, alpha * 0.38));
@@ -1073,7 +1115,26 @@
   // ---------------------------------------------------------------------------
   // Dynamic Per-World Animated Layer (locked 60fps, aligned to diorama orbit)
   // ---------------------------------------------------------------------------
-  function drawDynamicWorldFX(ctx, m, worldId, tod, t, particles) {
+  function resolveSeason(season) {
+    if (season === 'spring' || season === 'summer' || season === 'autumn' || season === 'winter') {
+      return season;
+    }
+    var m = new Date().getMonth();
+    if (m >= 2 && m <= 4) return 'spring';
+    if (m >= 5 && m <= 7) return 'summer';
+    if (m >= 8 && m <= 10) return 'autumn';
+    return 'winter';
+  }
+
+  function resolveWeather(weatherOverride, season) {
+    if (weatherOverride === 'clear' || weatherOverride === 'rain' || weatherOverride === 'snow' || weatherOverride === 'fog') {
+      return weatherOverride;
+    }
+    if (season === 'winter') return 'snow';
+    return 'auto';
+  }
+
+  function drawDynamicWorldFX(ctx, m, worldId, tod, t, particles, suppressPrecip) {
     var i, p;
 
     switch (worldId) {
@@ -1172,7 +1233,9 @@
           }
         }
         // Diagonal cozy rain streaks
-        drawRain(ctx, m.w, m.h, t, particles, 0.28);
+        if (!suppressPrecip) {
+          drawRain(ctx, m.w, m.h, t, particles, 0.28);
+        }
         break;
       }
 
@@ -1222,14 +1285,16 @@
           drawGlowOrb(ctx, sp.x + sl * 18, sp.y, m.tw * (0.45 + sl * 0.75), '#e4edf7', (1 - sl) * 0.24);
         }
         // Gentle multi-depth snowfall
-        for (i = 0; i < particles.length; i++) {
-          p = particles[i];
-          var sx = ((p.x + Math.sin(t * 0.7 + p.phase) * 0.025 + t * 0.008) % 1 + 1) % 1;
-          var sy = ((p.y + t * p.vy * 0.85) % 1 + 1) % 1;
-          ctx.fillStyle = 'rgba(240,248,255,' + (0.45 + p.size * 0.12).toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.arc(sx * m.w, sy * m.h, p.size * 0.85, 0, Math.PI * 2);
-          ctx.fill();
+        if (!suppressPrecip) {
+          for (i = 0; i < particles.length; i++) {
+            p = particles[i];
+            var sx = ((p.x + Math.sin(t * 0.7 + p.phase) * 0.025 + t * 0.008) % 1 + 1) % 1;
+            var sy = ((p.y + t * p.vy * 0.85) % 1 + 1) % 1;
+            ctx.fillStyle = 'rgba(240,248,255,' + (0.45 + p.size * 0.12).toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.arc(sx * m.w, sy * m.h, p.size * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         break;
       }
@@ -1422,7 +1487,9 @@
 
       case 'greenhouse-rain': {
         // Gentle diagonal rain outside glass conservatory
-        drawRain(ctx, m.w, m.h, t, particles, 0.24);
+        if (!suppressPrecip) {
+          drawRain(ctx, m.w, m.h, t, particles, 0.24);
+        }
         // Pulsing warm tea-table halo inside
         var glp = isoProject(m, 0.43, 0.43, 1.32);
         drawGlowOrb(ctx, glp.x, glp.y, m.tw * (3.1 + 0.2 * Math.sin(t * 2.1)), '#ffbe55', 0.22);
@@ -1449,21 +1516,171 @@
     ctx.restore();
   }
 
+  function drawSnowOverlay(ctx, w, h, t, particles) {
+    ctx.save();
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      var sx = ((p.x + Math.sin(t * 0.68 + p.phase) * 0.024 + t * 0.007) % 1 + 1) % 1;
+      var sy = ((p.y + t * (p.vy * 0.8 + 0.015)) % 1 + 1) % 1;
+      var r = Math.max(1.2, p.size * 0.85);
+      ctx.fillStyle = 'rgba(242,248,255,' + clamp(0.4 + p.size * 0.1, 0.25, 0.78).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(sx * w, sy * h, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAutumnLeaves(ctx, w, h, t, particles) {
+    var colors = ['#e69d45', '#d97236', '#f2be5c', '#c95638'];
+    ctx.save();
+    var count = Math.min(28, particles.length);
+    for (var i = 0; i < count; i++) {
+      var p = particles[i];
+      var lx = ((p.x + Math.sin(t * 0.9 + p.phase) * 0.045 + t * (0.018 + p.vx * 0.3)) % 1.08 + 1.08) % 1.08 - 0.04;
+      var ly = ((p.y + t * (0.032 + p.vy * 0.45)) % 1.08 + 1.08) % 1.08 - 0.04;
+      ctx.save();
+      ctx.translate(lx * w, ly * h);
+      ctx.rotate(t * (0.8 + (i % 3) * 0.35) + p.phase);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.globalAlpha = 0.72;
+      ctx.fillRect(-3.2, -1.8, 6.4, 3.6);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawFogOverlay(ctx, w, h, t) {
+    ctx.save();
+    var bands = [
+      { y: 0.34, h: 0.28, a: 0.14, speed: 0.012 },
+      { y: 0.56, h: 0.32, a: 0.19, speed: -0.009 },
+      { y: 0.78, h: 0.28, a: 0.22, speed: 0.007 }
+    ];
+    for (var i = 0; i < bands.length; i++) {
+      var b = bands[i];
+      var cy = h * b.y + Math.sin(t * 0.22 + i * 2.1) * h * 0.025;
+      var bh = h * b.h;
+      var g = ctx.createLinearGradient(0, cy - bh * 0.5, 0, cy + bh * 0.5);
+      g.addColorStop(0, 'rgba(206,216,228,0)');
+      g.addColorStop(0.5, 'rgba(206,216,228,' + b.a.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(206,216,228,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, cy - bh * 0.5, w, bh);
+    }
+    var drift = (Math.sin(t * 0.11) * 0.08 + 0.5) * w;
+    var rg = ctx.createRadialGradient(drift, h * 0.72, w * 0.05, drift, h * 0.72, w * 0.55);
+    rg.addColorStop(0, 'rgba(218,226,236,0.12)');
+    rg.addColorStop(1, 'rgba(218,226,236,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  function drawSeasonTint(ctx, w, h, season, tod) {
+    var nightScale = tod === 'night' ? 0.65 : 1;
+    var g = ctx.createLinearGradient(0, 0, 0, h);
+    if (season === 'spring') {
+      g.addColorStop(0, 'rgba(255,222,235,' + (0.055 * nightScale).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(168,232,196,' + (0.04 * nightScale).toFixed(3) + ')');
+    } else if (season === 'summer') {
+      g.addColorStop(0, 'rgba(255,214,136,' + (0.065 * nightScale).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,196,120,0)');
+    } else if (season === 'autumn') {
+      g.addColorStop(0, 'rgba(195,112,56,' + (0.035 * nightScale).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(232,146,68,' + (0.085 * nightScale).toFixed(3) + ')');
+    } else if (season === 'winter') {
+      g.addColorStop(0, 'rgba(162,204,255,' + (0.085 * nightScale).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(210,230,255,' + (0.045 * nightScale).toFixed(3) + ')');
+    } else {
+      return;
+    }
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  function drawWeatherOverlay(ctx, w, h, t, particles, season, weatherOverride) {
+    var weather = resolveWeather(weatherOverride, season);
+    if (weather === 'clear') return;
+
+    if (weather === 'snow') {
+      drawSnowOverlay(ctx, w, h, t, particles);
+    } else if (weather === 'rain') {
+      drawRain(ctx, w, h, t, particles, 0.27);
+    } else if (weather === 'fog') {
+      drawFogOverlay(ctx, w, h, t);
+    }
+
+    if (season === 'autumn' && weather !== 'snow') {
+      drawAutumnLeaves(ctx, w, h, t, particles);
+    }
+  }
+
+  function drawShootingStar(ctx, w, h, tod, t, worldId) {
+    if (tod !== 'night' || worldId === 'coral-reef' || worldId === 'crystal-cavern') return;
+    var period = 26;
+    var activeDur = 1.05;
+    var cycle = Math.floor(t / period);
+    var phase = t - cycle * period;
+    if (phase < 0 || phase > activeDur) return;
+
+    var p = phase / activeDur;
+    var seed = Math.sin(cycle * 91.7 + 17.3) * 43758.5453;
+    var frac = seed - Math.floor(seed);
+    var startX = w * (0.14 + frac * 0.56);
+    var startY = h * (0.06 + ((frac * 3.7) % 1) * 0.22);
+    var travel = Math.min(w, h) * 0.34;
+    var dx = travel * 0.92;
+    var dy = travel * 0.38;
+
+    var headX = startX + dx * p;
+    var headY = startY + dy * p;
+    var tailLen = 0.28 + 0.14 * Math.sin(p * Math.PI);
+    var tailX = headX - dx * tailLen;
+    var tailY = headY - dy * tailLen;
+    var fade = Math.sin(p * Math.PI);
+
+    ctx.save();
+    var grad = ctx.createLinearGradient(tailX, tailY, headX, headY);
+    grad.addColorStop(0, 'rgba(255,250,232,0)');
+    grad.addColorStop(0.7, 'rgba(255,248,225,' + (0.42 * fade).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(255,255,248,' + (0.92 * fade).toFixed(3) + ')');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(1.4, w * 0.0016);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(tailX, tailY);
+    ctx.lineTo(headX, headY);
+    ctx.stroke();
+
+    drawGlowOrb(ctx, headX, headY, Math.max(5, w * 0.009), '#fff6d6', 0.55 * fade);
+    ctx.restore();
+  }
+
   // ---------------------------------------------------------------------------
   // Pre-baked Static Diorama Cache (LRU, max 6 canvases)
   // ---------------------------------------------------------------------------
   var staticCache = new Map();
   var MAX_CACHE = 6;
 
-  function bakeDiorama(worldId, tod, w, h) {
-    var key = worldId + ':' + tod + ':' + w + 'x' + h;
+  function bakeDiorama(worldId, tod, w, h, dpr) {
+    var safeDpr = dpr > 0 ? dpr : 1;
+    var dprKey = Math.round(safeDpr * 100) / 100;
+    var key = worldId + ':' + tod + ':' + w + 'x' + h + '@' + dprKey;
     if (staticCache.has(key)) {
-      return staticCache.get(key);
+      var hit = staticCache.get(key);
+      // Refresh LRU order
+      staticCache.delete(key);
+      staticCache.set(key, hit);
+      return hit;
     }
     var off = document.createElement('canvas');
-    off.width = w;
-    off.height = h;
+    off.width = Math.max(1, Math.round(w * safeDpr));
+    off.height = Math.max(1, Math.round(h * safeDpr));
     var octx = off.getContext('2d');
+    octx.setTransform(safeDpr, 0, 0, safeDpr, 0, 0);
     var cfg = WORLD_CONFIGS[worldId] || { scale: 0.95, oyFactor: 0.58, shadowColor: '#000000' };
     var m = computeMetrics(w, h, cfg.scale);
     m.oy = h * cfg.oyFactor;
@@ -1481,9 +1698,14 @@
     buildWorld(worldId, sb);
     sb.flush(octx, m);
 
-    if (staticCache.size >= MAX_CACHE) {
+    while (staticCache.size >= MAX_CACHE) {
       var oldest = staticCache.keys().next().value;
+      var evicted = staticCache.get(oldest);
       staticCache.delete(oldest);
+      if (evicted) {
+        evicted.width = 0;
+        evicted.height = 0;
+      }
     }
     staticCache.set(key, off);
     return off;
@@ -1530,11 +1752,14 @@
     var state = {
       worldId: WORLD_IDS.indexOf(options.worldId) >= 0 ? options.worldId : WORLD_IDS[0],
       timeOfDay: options.timeOfDay || 'night',
+      season: options.season || 'auto',
+      weatherOverride: options.weatherOverride || 'auto',
       brightness: options.brightness != null ? clamp(options.brightness, 20, 100) : 100,
       oledOrbit: options.oledOrbit !== false
     };
 
     var stars = createStars(72);
+    var weatherParticles = createParticles('weather-overlay', 58);
     var particleMap = {};
     var rafId = 0;
     var running = false;
@@ -1557,7 +1782,8 @@
       var rect = canvas.getBoundingClientRect();
       var w = Math.max(320, Math.round(rect.width || canvas.clientWidth || root.innerWidth || 1280));
       var h = Math.max(180, Math.round(rect.height || canvas.clientHeight || root.innerHeight || 720));
-      dpr = Math.min(root.devicePixelRatio || 1, 2);
+      var maxDpr = w >= 2560 ? 1.5 : 2;
+      dpr = Math.min(root.devicePixelRatio || 1, maxDpr);
       width = w;
       height = h;
       canvas.width = Math.round(w * dpr);
@@ -1578,19 +1804,26 @@
         orbitOffset.y += (0 - orbitOffset.y) * 0.05;
       }
 
-      // Layer 1: Atmospheric sky
+      // Layer 1: Atmospheric sky + rare night shooting star
       drawSky(ctx, width, height, state.worldId, tod, t, stars);
+      drawShootingStar(ctx, width, height, tod, t, state.worldId);
 
       // Layer 2: Pre-baked static diorama shifted by OLED orbit
-      var staticCanvas = bakeDiorama(state.worldId, tod, Math.round(width), Math.round(height));
+      var staticCanvas = bakeDiorama(state.worldId, tod, Math.round(width), Math.round(height), dpr);
       ctx.drawImage(staticCanvas, orbitOffset.x, orbitOffset.y, width, height);
 
       // Layer 3: Dynamic 60fps animated entities & particles aligned to orbit
+      var season = resolveSeason(state.season);
+      var suppressPrecip = state.weatherOverride === 'clear';
       var cfg = WORLD_CONFIGS[state.worldId] || { scale: 0.95, oyFactor: 0.58 };
       var m = computeMetrics(width, height, cfg.scale);
       m.ox += orbitOffset.x;
       m.oy = height * cfg.oyFactor + orbitOffset.y;
-      drawDynamicWorldFX(ctx, m, state.worldId, tod, t, getParticles(state.worldId));
+      drawDynamicWorldFX(ctx, m, state.worldId, tod, t, getParticles(state.worldId), suppressPrecip);
+
+      // Layer 4: Seasonal atmospheric tint & weather overlay particles
+      drawSeasonTint(ctx, width, height, season, tod);
+      drawWeatherOverlay(ctx, width, height, t, weatherParticles, season, state.weatherOverride);
 
       // Subtle cozy edge vignette
       var vg = ctx.createRadialGradient(width * 0.5, height * 0.5, Math.min(width, height) * 0.38, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
@@ -1641,6 +1874,12 @@
         }
         if (partial.timeOfDay) {
           state.timeOfDay = partial.timeOfDay;
+        }
+        if (partial.season) {
+          state.season = partial.season;
+        }
+        if (partial.weatherOverride) {
+          state.weatherOverride = partial.weatherOverride;
         }
         if (partial.brightness != null) {
           state.brightness = clamp(Number(partial.brightness), 20, 100);

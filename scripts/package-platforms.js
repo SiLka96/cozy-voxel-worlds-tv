@@ -57,6 +57,11 @@ function main() {
   };
 
   // 1. Copy generated store assets into platform source trees
+  // NOTE: Never overwrite authoritative Roku 540x405 and 290x218 focus posters.
+  const protectedRokuImages = new Set([
+    'platforms/roku/images/roku-poster-fhd-540x405.png',
+    'platforms/roku/images/roku-poster-hd-290x218.png'
+  ]);
   const storeCopies = [
     ['icons/tizen-icon-117x117.png', 'platforms/tizen/icon.png'],
     ['icons/webos-icon-80x80.png', 'platforms/webos/icon.png'],
@@ -70,8 +75,14 @@ function main() {
 
   const copiedIcons = [];
   for (const [srcRel, destRel] of storeCopies) {
+    if (protectedRokuImages.has(destRel)) {
+      continue;
+    }
     const src = path.join(STORE_KIT_DIR, srcRel);
     const dest = path.join(ROOT, destRel);
+    if (destRel.startsWith('platforms/roku/images/') && !fs.existsSync(dest)) {
+      continue;
+    }
     if (copyFileIfExists(src, dest)) {
       copiedIcons.push(destRel);
     }

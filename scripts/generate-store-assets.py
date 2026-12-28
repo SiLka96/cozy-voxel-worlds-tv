@@ -1331,14 +1331,6 @@ def main() -> None:
         compose_banner((1920, 1080), subtitle="Cozy Voxel Sanctuaries  •  Zero Ads  •  OLED Safe", badge="LOADING SANCTUARY"),
         BANNERS_DIR / "roku-splash-fhd-1920x1080.png",
     )
-    save_rgb_png(
-        compose_banner((1920, 720), subtitle="Turn Your TV into a Peaceful Isometric Sanctuary", badge="APPLE TV"),
-        BANNERS_DIR / "tvos-top-shelf-1920x720.png",
-    )
-    save_rgb_png(
-        compose_banner((1280, 768), subtitle="Relaxing 3D Voxel Worlds", badge="TVOS", center_layout=True),
-        BANNERS_DIR / "tvos-icon-1280x768.png",
-    )
 
     # 4. 6 Full HD Screenshots (1920x1080 RGB PNG)
     screenshots = [

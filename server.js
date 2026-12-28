@@ -10,6 +10,7 @@ const CozyShared = require('./public/shared.js');
 const CozyBilling = require('./public/billing.js');
 
 const MAX_BODY_BYTES = 16384;
+const MAX_SSE_CLIENTS = 32;
 const CHALLENGE_TTL_MS = 300000;
 const SSE_KEEPALIVE_MS = 15000;
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -22,6 +23,7 @@ const MIME_TYPES = Object.freeze({
   '.png': 'image/png',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.woff2': 'font/woff2',
   '.ico': 'image/x-icon'
 });
 
@@ -105,7 +107,7 @@ function readJsonBody(req) {
       totalBytes += chunk.length;
       if (totalBytes > MAX_BODY_BYTES) {
         finished = true;
-        req.destroy();
+        chunks.length = 0;
         const err = new Error('PAYLOAD_TOO_LARGE');
         err.code = 'PAYLOAD_TOO_LARGE';
         reject(err);
@@ -314,6 +316,10 @@ function createCozyServer(options) {
   }
 
   function handleSse(req, res) {
+    if (sseClients.size >= MAX_SSE_CLIENTS) {
+      sendJson(res, 503, { ok: false, error: 'SSE_LIMIT_REACHED' });
+      return;
+    }
     pruneExpiredDemo(Date.now());
     applySecurityHeaders(res, {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -434,27 +440,22 @@ function createCozyServer(options) {
         return;
       }
 
-      const hasNativeReceipt =
-        typeof body.platformReceipt === 'string' && body.platformReceipt.trim().length > 0;
-
-      if (!hasNativeReceipt) {
-        const now = Date.now();
-        pruneExpiredChallenges(now);
-        const challengeId = typeof body.challengeId === 'string' ? body.challengeId : '';
-        const stored = challengeId ? challenges.get(challengeId) : null;
-        if (challengeId) {
-          challenges.delete(challengeId);
-        }
-        const parsedAnswer = Number(body.answer);
-        if (
-          !stored ||
-          now >= stored.expiresAt ||
-          !Number.isFinite(parsedAnswer) ||
-          Math.round(parsedAnswer) !== Math.round(stored.answer)
-        ) {
-          sendJson(res, 403, { ok: false, error: 'PARENTAL_GATE_FAILED' });
-          return;
-        }
+      const now = Date.now();
+      pruneExpiredChallenges(now);
+      const challengeId = typeof body.challengeId === 'string' ? body.challengeId : '';
+      const stored = challengeId ? challenges.get(challengeId) : null;
+      if (challengeId) {
+        challenges.delete(challengeId);
+      }
+      const parsedAnswer = Number(body.answer);
+      if (
+        !stored ||
+        now >= stored.expiresAt ||
+        !Number.isFinite(parsedAnswer) ||
+        Math.round(parsedAnswer) !== Math.round(stored.answer)
+      ) {
+        sendJson(res, 403, { ok: false, error: 'PARENTAL_GATE_FAILED' });
+        return;
       }
 
       state = Object.assign({}, state, {

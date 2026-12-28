@@ -44,6 +44,29 @@
       clockCard: 'Карточка',
       oledLabel: 'OLED Pixel Orbit',
       oledSub: 'Незаметное смещение для защиты матрицы',
+      lockMixLabel: 'Фиксировать микс звуков',
+      lockMixSub: 'Сохранять громкость каналов при смене миров',
+      focusModeLabel: 'Фокус / Помодоро',
+      focusOff: 'Выкл',
+      soundPresetsLabel: 'Пресеты микса',
+      saveMix: 'Сохранить микс',
+      presetPrompt: 'Название пресета микса:',
+      seqPoolAll: 'Все миры',
+      seqPoolFavorites: 'Избранное',
+      seasonLabel: 'Сезон',
+      season_auto: 'Авто',
+      season_spring: 'Весна',
+      season_summer: 'Лето',
+      season_autumn: 'Осень',
+      season_winter: 'Зима',
+      weatherLabel: 'Погода',
+      weather_auto: 'Авто',
+      weather_clear: 'Ясно',
+      weather_rain: 'Дождь',
+      weather_snow: 'Снег',
+      weather_fog: 'Туман',
+      eveningRitualLabel: 'Вечерний ритуал',
+      eveningRitualSub: 'Плавное приглушение за 10 мин до сна',
       demoBannerPrefix: 'Демо на ТВ',
       stop: 'Стоп',
       demoBtn: '▶ 15с демо на ТВ',
@@ -94,6 +117,29 @@
       clockCard: 'Card',
       oledLabel: 'OLED Pixel Orbit',
       oledSub: 'Subtle pixel shifting to protect OLED panels',
+      lockMixLabel: 'Lock Sound Mix',
+      lockMixSub: 'Keep sound levels unchanged when switching worlds',
+      focusModeLabel: 'Pomodoro / Focus',
+      focusOff: 'Off',
+      soundPresetsLabel: 'Sound Mix Presets',
+      saveMix: 'Save Mix',
+      presetPrompt: 'Name this sound mix:',
+      seqPoolAll: 'All Worlds',
+      seqPoolFavorites: 'Favorites',
+      seasonLabel: 'Season',
+      season_auto: 'Auto',
+      season_spring: 'Spring',
+      season_summer: 'Summer',
+      season_autumn: 'Autumn',
+      season_winter: 'Winter',
+      weatherLabel: 'Weather',
+      weather_auto: 'Auto',
+      weather_clear: 'Clear',
+      weather_rain: 'Rain',
+      weather_snow: 'Snow',
+      weather_fog: 'Fog',
+      eveningRitualLabel: 'Evening Ritual',
+      eveningRitualSub: 'Fade audio & brightness over last 10 min before sleep',
       demoBannerPrefix: 'TV Demo',
       stop: 'Stop',
       demoBtn: '▶ 15s TV Demo',
@@ -218,6 +264,12 @@
       const val = state.sounds && typeof state.sounds[ch.id] === 'number' ? state.sounds[ch.id] : 0;
       const row = document.createElement('div');
       row.className = 'channel-row' + (isPro ? '' : ' locked');
+      if (!isPro) {
+        row.style.cursor = 'pointer';
+        row.addEventListener('click', function () {
+          openProSheet();
+        });
+      }
 
       const header = document.createElement('div');
       header.className = 'slider-header';
@@ -303,6 +355,26 @@
       }
 
       top.appendChild(swatch);
+
+      const favList = Array.isArray(state.favorites) ? state.favorites : [];
+      const isFav = favList.indexOf(world.id) !== -1;
+      const favBtn = document.createElement('span');
+      favBtn.className = 'world-fav-btn' + (isFav ? ' is-fav' : '');
+      favBtn.setAttribute('role', 'button');
+      favBtn.setAttribute('aria-label', isFav ? 'Remove from favorites' : 'Add to favorites');
+      favBtn.textContent = isFav ? '★' : '☆';
+      favBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const nextFavs = Array.isArray(state.favorites) ? state.favorites.slice() : [];
+        const i = nextFavs.indexOf(world.id);
+        if (i === -1) nextFavs.push(world.id);
+        else nextFavs.splice(i, 1);
+        state.favorites = nextFavs;
+        renderWorldsGrid();
+        postState({ favorites: nextFavs });
+      });
+      top.appendChild(favBtn);
+
       top.appendChild(badge);
 
       const title = document.createElement('div');
@@ -318,6 +390,7 @@
       btn.appendChild(sub);
 
       btn.addEventListener('click', function () {
+        try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(10); } catch (_e) {}
         if (!unlocked) {
           openLockedWorldSheet(world.id);
           return;
@@ -349,6 +422,32 @@
     });
   }
 
+  function renderFocusPills() {
+    const container = $('focusPills');
+    if (!container) return;
+    container.innerHTML = '';
+    const t = tr();
+    const cur = state.focusMode || 'off';
+    const opts = [
+      { id: 'off', label: t.focusOff },
+      { id: '25_5', label: '25:5' },
+      { id: '50_10', label: '50:10' }
+    ];
+    opts.forEach(function (opt) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill-btn' + (cur === opt.id ? ' active' : '');
+      btn.textContent = opt.label;
+      btn.addEventListener('click', function () {
+        try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(10); } catch (_e) {}
+        state.focusMode = opt.id;
+        renderFocusPills();
+        postState({ focusMode: opt.id });
+      });
+      container.appendChild(btn);
+    });
+  }
+
   function renderSleepPills() {
     const container = $('sleepPills');
     container.innerHTML = '';
@@ -359,6 +458,7 @@
       btn.className = 'pill-btn' + (state.sleepTimerMinutes === mins ? ' active' : '');
       btn.textContent = mins === 0 ? t.sleepOff : (mins + (state.lang === 'en' ? 'm' : 'м'));
       btn.addEventListener('click', function () {
+        try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(10); } catch (_e) {}
         postState({ sleepTimerMinutes: mins });
       });
       container.appendChild(btn);
@@ -381,6 +481,110 @@
       btn.textContent = m.label;
       btn.addEventListener('click', function () {
         postState({ clockMode: m.id });
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderSoundPresets() {
+    const container = $('soundPresetChips');
+    if (!container) return;
+    container.innerHTML = '';
+    const presets = Array.isArray(state.soundPresets) ? state.soundPresets : [];
+    presets.forEach(function (preset) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'sound-preset-chip';
+      chip.textContent = preset.name;
+      chip.addEventListener('click', function () {
+        if (!state.isPro) {
+          openProSheet();
+          return;
+        }
+        postState({ applySoundPresetId: preset.id });
+      });
+
+      const del = document.createElement('span');
+      del.className = 'sound-preset-del';
+      del.textContent = ' ×';
+      del.setAttribute('role', 'button');
+      del.setAttribute('aria-label', 'Delete ' + preset.name);
+      del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (!state.isPro) {
+          openProSheet();
+          return;
+        }
+        postState({ deleteSoundPresetId: preset.id });
+      });
+      chip.appendChild(del);
+      container.appendChild(chip);
+    });
+  }
+
+  function renderSequencerPoolPills() {
+    const container = $('sequencerPoolPills');
+    if (!container) return;
+    container.innerHTML = '';
+    const t = tr();
+    const cur = state.sequencerPool || 'all';
+    [
+      { id: 'all', label: t.seqPoolAll },
+      { id: 'favorites', label: t.seqPoolFavorites }
+    ].forEach(function (opt) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill-btn' + (cur === opt.id ? ' active' : '');
+      btn.textContent = opt.label;
+      btn.addEventListener('click', function () {
+        state.sequencerPool = opt.id;
+        renderSequencerPoolPills();
+        postState({ sequencerPool: opt.id });
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderSeasonPills() {
+    const container = $('seasonPills');
+    if (!container || !Array.isArray(Shared.SEASONS)) return;
+    container.innerHTML = '';
+    const t = tr();
+    const cur = state.season || 'auto';
+    Shared.SEASONS.forEach(function (seasonId) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill-btn' + (cur === seasonId ? ' active' : '');
+      btn.textContent = t['season_' + seasonId] || seasonId;
+      btn.addEventListener('click', function () {
+        state.season = seasonId;
+        renderSeasonPills();
+        postState({ season: seasonId });
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderWeatherPills() {
+    const container = $('weatherPills');
+    if (!container || !Array.isArray(Shared.WEATHER_MODES)) return;
+    container.innerHTML = '';
+    const t = tr();
+    const cur = state.weatherOverride || 'auto';
+    Shared.WEATHER_MODES.forEach(function (wId) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill-btn' + (cur === wId ? ' active' : '');
+      const base = t['weather_' + wId] || wId;
+      btn.textContent = (wId !== 'auto' && !state.isPro) ? base + ' [PRO]' : base;
+      btn.addEventListener('click', function () {
+        if (wId !== 'auto' && !state.isPro) {
+          openProSheet();
+          return;
+        }
+        state.weatherOverride = wId;
+        renderWeatherPills();
+        postState({ weatherOverride: wId });
       });
       container.appendChild(btn);
     });
@@ -544,6 +748,26 @@
     oledToggle.classList.toggle('active', Boolean(state.oledOrbit));
     oledToggle.setAttribute('aria-checked', String(Boolean(state.oledOrbit)));
 
+    if ($('lockMixLabel')) $('lockMixLabel').textContent = t.lockMixLabel;
+    if ($('lockMixSub')) $('lockMixSub').textContent = t.lockMixSub;
+    const lockMixToggle = $('lockMixToggle');
+    if (lockMixToggle) {
+      lockMixToggle.classList.toggle('active', Boolean(state.lockSoundMix));
+      lockMixToggle.setAttribute('aria-checked', String(Boolean(state.lockSoundMix)));
+    }
+    if ($('focusModeLabel')) $('focusModeLabel').textContent = t.focusModeLabel;
+    if ($('soundPresetsLabel')) $('soundPresetsLabel').textContent = t.soundPresetsLabel;
+    if ($('saveMixBtn')) $('saveMixBtn').textContent = t.saveMix;
+    if ($('seasonLabel')) $('seasonLabel').textContent = t.seasonLabel;
+    if ($('weatherLabel')) $('weatherLabel').textContent = t.weatherLabel;
+    if ($('eveningRitualLabel')) $('eveningRitualLabel').textContent = t.eveningRitualLabel;
+    if ($('eveningRitualSub')) $('eveningRitualSub').textContent = t.eveningRitualSub;
+    const eveningToggle = $('eveningRitualToggle');
+    if (eveningToggle) {
+      eveningToggle.classList.toggle('active', Boolean(state.eveningRitual));
+      eveningToggle.setAttribute('aria-checked', String(Boolean(state.eveningRitual)));
+    }
+
     $('proSheetTitle').textContent = t.proTitle;
     $('proSheetSub').textContent = t.proSub;
     $('continueToGateBtn').textContent = t.continueGate;
@@ -553,10 +777,15 @@
     $('gateRefreshBtn').textContent = t.gateRefresh;
 
     renderMixerChannels();
+    renderSoundPresets();
+    renderSequencerPoolPills();
     renderWorldsGrid();
     renderTimePills();
+    renderSeasonPills();
+    renderWeatherPills();
     renderSleepPills();
     renderClockPills();
+    renderFocusPills();
     updateCountdowns();
 
     if (!$('proSheet').classList.contains('hidden')) {
@@ -713,6 +942,38 @@
       postState({ oledOrbit: !state.oledOrbit });
     });
 
+    if ($('lockMixToggle')) {
+      $('lockMixToggle').addEventListener('click', function () {
+        const nextVal = !state.lockSoundMix;
+        state.lockSoundMix = nextVal;
+        render();
+        postState({ lockSoundMix: nextVal });
+      });
+    }
+
+    if ($('eveningRitualToggle')) {
+      $('eveningRitualToggle').addEventListener('click', function () {
+        const nextVal = !state.eveningRitual;
+        state.eveningRitual = nextVal;
+        render();
+        postState({ eveningRitual: nextVal });
+      });
+    }
+
+    if ($('saveMixBtn')) {
+      $('saveMixBtn').addEventListener('click', function () {
+        if (!state.isPro) {
+          openProSheet();
+          return;
+        }
+        const defaultName = (state.lang === 'en' ? 'Mix ' : 'Микс ') + ((Array.isArray(state.soundPresets) ? state.soundPresets.length : 0) + 1);
+        const rawName = window.prompt(tr().presetPrompt, defaultName);
+        const name = rawName ? rawName.trim().slice(0, 48) : '';
+        if (!name) return;
+        postState({ saveSoundPreset: { name: name } });
+      });
+    }
+
     // Locked world sheet
     $('closeWorldActionBtn').addEventListener('click', closeLockedWorldSheet);
     $('worldActionSheet').addEventListener('click', function (e) {
@@ -798,6 +1059,21 @@
     } catch (_err) {
       setConnectionState('offline');
     }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        connectSse();
+        fetch('/api/state').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          if (d && d.state) { state = d.state; render(); }
+        }).catch(function () {});
+      }
+    });
+    window.addEventListener('online', function () {
+      connectSse();
+      fetch('/api/state').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (d && d.state) { state = d.state; render(); }
+      }).catch(function () {});
+    });
 
     connectSse();
 

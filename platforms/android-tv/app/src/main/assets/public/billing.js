@@ -41,13 +41,16 @@
       symbol: '$',
       monthlyPriceUsd: 1.99,
       yearlyPriceUsd: 9.99,
-      lifetimePriceUsd: 4.99,
+      lifetimePriceUsd: 12.99,
       monthlyDisplay: '$1.99',
       yearlyDisplay: '$9.99',
-      lifetimeDisplay: '$4.99',
+      lifetimeDisplay: '$12.99',
       yearlySavingsPercent: 58
     };
     const skus = getFallbackSkuIds();
+    const symbol = meta.id === 'eu' ? '€' : (meta.symbol || '$');
+    const monthlyFromYearly = (Number(meta.yearlyPriceUsd) / 12).toFixed(2);
+    const monthlyFromYearlyDisplay = symbol + monthlyFromYearly;
 
     return {
       region: meta.id,
@@ -79,8 +82,8 @@
           displayPrice: meta.yearlyDisplay,
           titleRu: 'Год',
           titleEn: 'Yearly',
-          subtitleRu: 'Экономия ' + meta.yearlySavingsPercent + '% · $0.83/мес',
-          subtitleEn: 'Save ' + meta.yearlySavingsPercent + '% · $0.83/mo',
+          subtitleRu: 'Экономия ' + meta.yearlySavingsPercent + '% · ' + monthlyFromYearlyDisplay + '/мес',
+          subtitleEn: 'Save ' + meta.yearlySavingsPercent + '% · ' + monthlyFromYearlyDisplay + '/mo',
           badgeRu: 'Выгодно',
           badgeEn: 'Best Value',
           highlighted: false
@@ -294,14 +297,13 @@
       }
     }
 
-    // Local Node/LAN server endpoint with graceful fallback
+    // Local Node/LAN server endpoint (never grants Pro without verified billing)
     if (!hasFetch()) {
       return Promise.resolve({
-        ok: true,
+        ok: false,
         offlineFallback: true,
-        isPro: true,
-        planId: skuId,
-        skuId: skuId
+        isPro: false,
+        error: 'BILLING_UNAVAILABLE'
       });
     }
 
@@ -324,11 +326,10 @@
       })
       .catch(function () {
         return {
-          ok: true,
+          ok: false,
           offlineFallback: true,
-          isPro: true,
-          planId: skuId,
-          skuId: skuId
+          isPro: false,
+          error: 'BILLING_UNAVAILABLE'
         };
       });
   }

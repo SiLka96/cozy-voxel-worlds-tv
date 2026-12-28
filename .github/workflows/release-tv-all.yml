@@ -68,6 +68,12 @@ jobs:
             KEYSTORE_FILE="${RUNNER_TEMP}/cozy-voxel-upload-key.p12"
             echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
             export KEYSTORE_PATH="${KEYSTORE_FILE}"
+            export REQUIRE_RELEASE_SIGNING="true"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is required for tagged release builds."
+            exit 1
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret provided; falling back to debug signing."
           fi
           gradle assembleRelease bundleRelease -p platforms/android-tv --no-daemon
 

@@ -40,8 +40,13 @@
   ]);
 
   const TIME_MODE_IDS = Object.freeze(TIME_MODES.map(function (t) { return t.id; }));
+  const SEASONS = Object.freeze(['auto', 'spring', 'summer', 'autumn', 'winter']);
+  const WEATHER_MODES = Object.freeze(['auto', 'clear', 'rain', 'snow', 'fog']);
+  const FOCUS_OPTIONS = Object.freeze(['off', '25_5', '50_10']);
+  const FOCUS_PHASES = Object.freeze(['work', 'break']);
   const SLEEP_OPTIONS = Object.freeze([0, 15, 30, 60, 120]);
   const SEQUENCER_OPTIONS = Object.freeze([0, 3, 5, 10, 15]);
+  const SEQUENCER_POOLS = Object.freeze(['all', 'favorites']);
   const CLOCK_MODES = Object.freeze(['off', 'minimal', 'card']);
   const SUPPORTED_LANGS = Object.freeze(['ru', 'en']);
 
@@ -60,10 +65,10 @@
       symbol: '$',
       monthlyPriceUsd: 1.99,
       yearlyPriceUsd: 9.99,
-      lifetimePriceUsd: 4.99,
+      lifetimePriceUsd: 12.99,
       monthlyDisplay: '$1.99',
       yearlyDisplay: '$9.99',
-      lifetimeDisplay: '$4.99',
+      lifetimeDisplay: '$12.99',
       yearlySavingsPercent: 58
     }),
     us: Object.freeze({
@@ -74,10 +79,10 @@
       symbol: '$',
       monthlyPriceUsd: 1.99,
       yearlyPriceUsd: 9.99,
-      lifetimePriceUsd: 5.99,
+      lifetimePriceUsd: 14.99,
       monthlyDisplay: '$1.99',
       yearlyDisplay: '$9.99',
-      lifetimeDisplay: '$5.99',
+      lifetimeDisplay: '$14.99',
       yearlySavingsPercent: 58
     }),
     eu: Object.freeze({
@@ -88,10 +93,10 @@
       symbol: '€',
       monthlyPriceUsd: 1.99,
       yearlyPriceUsd: 9.99,
-      lifetimePriceUsd: 5.99,
-      monthlyDisplay: '€1.99 ($1.99 eq.)',
-      yearlyDisplay: '€9.99 ($9.99 eq.)',
-      lifetimeDisplay: '€5.99 ($5.99 eq.)',
+      lifetimePriceUsd: 14.99,
+      monthlyDisplay: '€1.99',
+      yearlyDisplay: '€9.99',
+      lifetimeDisplay: '€14.99',
       yearlySavingsPercent: 58
     }),
     plus: Object.freeze({
@@ -102,10 +107,10 @@
       symbol: '$',
       monthlyPriceUsd: 1.99,
       yearlyPriceUsd: 9.99,
-      lifetimePriceUsd: 6.99,
+      lifetimePriceUsd: 16.99,
       monthlyDisplay: '$1.99',
       yearlyDisplay: '$9.99',
-      lifetimeDisplay: '$6.99',
+      lifetimeDisplay: '$16.99',
       yearlySavingsPercent: 58
     })
   });
@@ -341,6 +346,16 @@
   const DEFAULT_STATE = Object.freeze({
     worldId: 'campfire-village',
     timeOfDay: 'night',
+    season: 'auto',
+    weatherOverride: 'auto',
+    eveningRitual: false,
+    favorites: Object.freeze([]),
+    sequencerPool: 'all',
+    focusMode: 'off',
+    focusEndsAt: null,
+    focusPhase: 'work',
+    lockSoundMix: false,
+    soundPresets: Object.freeze([]),
     clockMode: 'card',
     clock24h: true,
     brightness: 92,
@@ -432,10 +447,50 @@
     return 'night';
   }
 
+  function normalizeFavorites(rawFavorites) {
+    if (!Array.isArray(rawFavorites)) return [];
+    const out = [];
+    const seen = Object.create(null);
+    for (let i = 0; i < rawFavorites.length; i += 1) {
+      const id = typeof rawFavorites[i] === 'string' ? rawFavorites[i].trim() : '';
+      if (!id || seen[id] || !getWorldById(id)) continue;
+      seen[id] = true;
+      out.push(id);
+    }
+    return out;
+  }
+
+  function normalizeSoundPresets(rawPresets) {
+    if (!Array.isArray(rawPresets)) return [];
+    const out = [];
+    for (let i = 0; i < rawPresets.length && out.length < 12; i += 1) {
+      const p = sanitizeObject(rawPresets[i]);
+      const id = typeof p.id === 'string' && p.id.trim() ? p.id.trim().slice(0, 40) : ('preset-' + i);
+      const name = typeof p.name === 'string' ? p.name.trim().slice(0, 48) : '';
+      if (!name) continue;
+      out.push({
+        id: id,
+        name: name,
+        sounds: normalizeSoundMap(p.sounds, null)
+      });
+    }
+    return out;
+  }
+
   function createDefaultState() {
     return {
       worldId: DEFAULT_STATE.worldId,
       timeOfDay: DEFAULT_STATE.timeOfDay,
+      season: DEFAULT_STATE.season,
+      weatherOverride: DEFAULT_STATE.weatherOverride,
+      eveningRitual: DEFAULT_STATE.eveningRitual,
+      favorites: [],
+      sequencerPool: DEFAULT_STATE.sequencerPool,
+      focusMode: DEFAULT_STATE.focusMode,
+      focusEndsAt: DEFAULT_STATE.focusEndsAt,
+      focusPhase: DEFAULT_STATE.focusPhase,
+      lockSoundMix: DEFAULT_STATE.lockSoundMix,
+      soundPresets: [],
       clockMode: DEFAULT_STATE.clockMode,
       clock24h: DEFAULT_STATE.clock24h,
       brightness: DEFAULT_STATE.brightness,
@@ -462,6 +517,16 @@
     return {
       worldId: getWorldById(src.worldId) ? src.worldId : base.worldId,
       timeOfDay: TIME_MODE_IDS.indexOf(src.timeOfDay) !== -1 ? src.timeOfDay : base.timeOfDay,
+      season: SEASONS.indexOf(src.season) !== -1 ? src.season : base.season,
+      weatherOverride: WEATHER_MODES.indexOf(src.weatherOverride) !== -1 ? src.weatherOverride : base.weatherOverride,
+      eveningRitual: typeof src.eveningRitual === 'boolean' ? src.eveningRitual : base.eveningRitual,
+      favorites: normalizeFavorites(src.favorites),
+      sequencerPool: SEQUENCER_POOLS.indexOf(src.sequencerPool) !== -1 ? src.sequencerPool : base.sequencerPool,
+      focusMode: FOCUS_OPTIONS.indexOf(src.focusMode) !== -1 ? src.focusMode : base.focusMode,
+      focusEndsAt: typeof src.focusEndsAt === 'number' && Number.isFinite(src.focusEndsAt) ? src.focusEndsAt : null,
+      focusPhase: FOCUS_PHASES.indexOf(src.focusPhase) !== -1 ? src.focusPhase : base.focusPhase,
+      lockSoundMix: typeof src.lockSoundMix === 'boolean' ? src.lockSoundMix : base.lockSoundMix,
+      soundPresets: normalizeSoundPresets(src.soundPresets),
       clockMode: CLOCK_MODES.indexOf(src.clockMode) !== -1 ? src.clockMode : base.clockMode,
       clock24h: typeof src.clock24h === 'boolean' ? src.clock24h : base.clock24h,
       brightness: clampNumber(src.brightness, 20, 100, base.brightness),
@@ -633,9 +698,179 @@
       soundsUpdated = true;
     }
 
-    // If Pro switched worlds without passing explicit sounds or starting a demo, load world defaults
-    if (safeCurrent.isPro && worldChanged && !soundsUpdated) {
+    // Apply lockSoundMix before evaluating world switch behavior
+    if (hasOwn(patch, 'lockSoundMix') && typeof patch.lockSoundMix === 'boolean') {
+      nextState.lockSoundMix = patch.lockSoundMix;
+    }
+
+    // If Pro switched worlds without passing explicit sounds or starting a demo,
+    // keep current mix when lockSoundMix is enabled; otherwise load world defaults.
+    if (safeCurrent.isPro && worldChanged && !soundsUpdated && !nextState.lockSoundMix) {
       nextState.sounds = getDefaultSoundsForWorld(nextState.worldId);
+    }
+
+    // Season & Focus mode
+    if (hasOwn(patch, 'season') && SEASONS.indexOf(patch.season) !== -1) {
+      nextState.season = patch.season;
+    }
+
+    const isDemoActive = Boolean(nextState.demoWorldId && nextState.demoEndsAt && now < nextState.demoEndsAt);
+
+    // Weather override (Pro-gated when !== 'auto', unless demo active)
+    if (hasOwn(patch, 'weatherOverride')) {
+      if (WEATHER_MODES.indexOf(patch.weatherOverride) === -1) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'INVALID_WEATHER_MODE',
+          state: safeCurrent
+        };
+      }
+      if (!safeCurrent.isPro && !isDemoActive && patch.weatherOverride !== 'auto') {
+        return {
+          ok: false,
+          status: 403,
+          error: 'PRO_REQUIRED',
+          gatedFeature: 'weatherOverride',
+          state: safeCurrent
+        };
+      }
+      nextState.weatherOverride = patch.weatherOverride;
+    }
+
+    // Evening ritual (boolean)
+    if (hasOwn(patch, 'eveningRitual') && typeof patch.eveningRitual === 'boolean') {
+      nextState.eveningRitual = patch.eveningRitual;
+    }
+
+    // Favorites (available in both Free and Pro)
+    if (hasOwn(patch, 'favorites')) {
+      nextState.favorites = normalizeFavorites(patch.favorites);
+    }
+
+    // Sequencer pool
+    if (hasOwn(patch, 'sequencerPool') && SEQUENCER_POOLS.indexOf(patch.sequencerPool) !== -1) {
+      nextState.sequencerPool = patch.sequencerPool;
+    }
+
+    // Sound mixer preset CRUD (Pro-gated)
+    if (hasOwn(patch, 'saveSoundPreset')) {
+      if (!safeCurrent.isPro) {
+        return {
+          ok: false,
+          status: 403,
+          error: 'PRO_REQUIRED',
+          gatedFeature: 'soundPresets',
+          state: safeCurrent
+        };
+      }
+      const spInput = sanitizeObject(patch.saveSoundPreset);
+      const spName = typeof spInput.name === 'string' ? spInput.name.trim().slice(0, 48) : '';
+      if (!spName) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'INVALID_SOUND_PRESET',
+          state: safeCurrent
+        };
+      }
+      const list = normalizeSoundPresets(nextState.soundPresets);
+      const requestedId = typeof spInput.id === 'string' && spInput.id.trim() ? spInput.id.trim().slice(0, 40) : '';
+      let existingIdx = -1;
+      for (let i = 0; i < list.length; i += 1) {
+        if ((requestedId && list[i].id === requestedId) || list[i].name.toLowerCase() === spName.toLowerCase()) {
+          existingIdx = i;
+          break;
+        }
+      }
+      const presetSounds = normalizeSoundMap(nextState.sounds, null);
+      if (existingIdx !== -1) {
+        list[existingIdx] = {
+          id: list[existingIdx].id,
+          name: spName,
+          sounds: presetSounds
+        };
+      } else {
+        const newId = requestedId || ('sp_' + now.toString(36) + '_' + Math.floor(Math.random() * 1000));
+        list.push({
+          id: newId,
+          name: spName,
+          sounds: presetSounds
+        });
+        if (list.length > 12) {
+          list.splice(0, list.length - 12);
+        }
+      }
+      nextState.soundPresets = list;
+    }
+
+    if (hasOwn(patch, 'applySoundPresetId')) {
+      if (!safeCurrent.isPro) {
+        return {
+          ok: false,
+          status: 403,
+          error: 'PRO_REQUIRED',
+          gatedFeature: 'soundPresets',
+          state: safeCurrent
+        };
+      }
+      const targetId = typeof patch.applySoundPresetId === 'string' ? patch.applySoundPresetId.trim() : '';
+      const list = normalizeSoundPresets(nextState.soundPresets);
+      let foundPreset = null;
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i].id === targetId) {
+          foundPreset = list[i];
+          break;
+        }
+      }
+      if (!foundPreset) {
+        return {
+          ok: false,
+          status: 404,
+          error: 'SOUND_PRESET_NOT_FOUND',
+          state: safeCurrent
+        };
+      }
+      nextState.sounds = normalizeSoundMap(foundPreset.sounds, null);
+      soundsUpdated = true;
+    }
+
+    if (hasOwn(patch, 'deleteSoundPresetId')) {
+      if (!safeCurrent.isPro) {
+        return {
+          ok: false,
+          status: 403,
+          error: 'PRO_REQUIRED',
+          gatedFeature: 'soundPresets',
+          state: safeCurrent
+        };
+      }
+      const delId = typeof patch.deleteSoundPresetId === 'string' ? patch.deleteSoundPresetId.trim() : '';
+      nextState.soundPresets = normalizeSoundPresets(nextState.soundPresets).filter(function (p) {
+        return p.id !== delId;
+      });
+    }
+    if (hasOwn(patch, 'focusMode') && FOCUS_OPTIONS.indexOf(patch.focusMode) !== -1) {
+      nextState.focusMode = patch.focusMode;
+      if (patch.focusMode === 'off') {
+        nextState.focusEndsAt = null;
+        nextState.focusPhase = 'work';
+      } else if (!hasOwn(patch, 'focusEndsAt')) {
+        const workMin = patch.focusMode === '50_10' ? 50 : 25;
+        nextState.focusPhase = 'work';
+        nextState.focusEndsAt = now + workMin * 60000;
+      }
+    }
+    if (hasOwn(patch, 'focusPhase') && FOCUS_PHASES.indexOf(patch.focusPhase) !== -1) {
+      nextState.focusPhase = patch.focusPhase;
+    }
+    if (hasOwn(patch, 'focusEndsAt')) {
+      nextState.focusEndsAt = (typeof patch.focusEndsAt === 'number' && Number.isFinite(patch.focusEndsAt))
+        ? patch.focusEndsAt
+        : null;
+    }
+    if (hasOwn(patch, 'soundPresets')) {
+      nextState.soundPresets = normalizeSoundPresets(patch.soundPresets);
     }
 
     // Numeric clamps
@@ -683,12 +918,44 @@
     };
   }
 
+  function computeFocusTick(state, now) {
+    const src = isPlainObject(state) ? state : {};
+    const mode = FOCUS_OPTIONS.indexOf(src.focusMode) !== -1 ? src.focusMode : 'off';
+    const currentPhase = FOCUS_PHASES.indexOf(src.focusPhase) !== -1 ? src.focusPhase : 'work';
+    const currentEndsAt = typeof src.focusEndsAt === 'number' && Number.isFinite(src.focusEndsAt)
+      ? src.focusEndsAt
+      : null;
+    const nowTs = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+
+    if (mode === 'off' || currentEndsAt === null || nowTs < currentEndsAt) {
+      return {
+        transitioned: false,
+        focusPhase: currentPhase,
+        focusEndsAt: currentEndsAt
+      };
+    }
+
+    const nextPhase = currentPhase === 'work' ? 'break' : 'work';
+    const workMin = mode === '50_10' ? 50 : 25;
+    const breakMin = mode === '50_10' ? 10 : 5;
+    const durationMin = nextPhase === 'work' ? workMin : breakMin;
+    return {
+      transitioned: true,
+      focusPhase: nextPhase,
+      focusEndsAt: nowTs + durationMin * 60000
+    };
+  }
+
   return {
     APP_META: APP_META,
     SOUND_CHANNELS: SOUND_CHANNELS,
     TIME_MODES: TIME_MODES,
+    SEASONS: SEASONS,
+    WEATHER_MODES: WEATHER_MODES,
+    FOCUS_OPTIONS: FOCUS_OPTIONS,
     SLEEP_OPTIONS: SLEEP_OPTIONS,
     SEQUENCER_OPTIONS: SEQUENCER_OPTIONS,
+    SEQUENCER_POOLS: SEQUENCER_POOLS,
     SKU_IDS: SKU_IDS,
     PRICING_REGIONS: PRICING_REGIONS,
     WORLDS: WORLDS,
@@ -699,6 +966,8 @@
     getDefaultSoundsForWorld: getDefaultSoundsForWorld,
     resolveEffectiveTimeOfDay: resolveEffectiveTimeOfDay,
     createDefaultState: createDefaultState,
-    applyStatePatch: applyStatePatch
+    cloneState: cloneState,
+    applyStatePatch: applyStatePatch,
+    computeFocusTick: computeFocusTick
   };
 });

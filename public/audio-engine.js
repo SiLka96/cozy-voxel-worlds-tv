@@ -79,6 +79,7 @@
     var crackleTimer = null;
     var unlocked = false;
     var destroyed = false;
+    var visibilityHandler = null;
 
     var state = {
       mix: {
@@ -117,10 +118,35 @@
       return src;
     }
 
+    function stopCrackle() {
+      if (crackleTimer) {
+        root.clearTimeout(crackleTimer);
+        crackleTimer = null;
+      }
+    }
+
+    function ensureCrackle() {
+      if (destroyed || !ctx || !channelGains.fire) {
+        stopCrackle();
+        return;
+      }
+      if (state.muted || state.mix.fire <= 0.001) {
+        stopCrackle();
+        return;
+      }
+      if (!crackleTimer) {
+        scheduleCrackle();
+      }
+    }
+
     function scheduleCrackle() {
+      crackleTimer = null;
       if (destroyed || !ctx || !channelGains.fire) return;
       var fireLevel = state.mix.fire;
-      if (fireLevel > 0 && !state.muted && state.sleepFade > 0.02 && ctx.state === 'running') {
+      if (state.muted || fireLevel <= 0.001) {
+        return;
+      }
+      if (state.sleepFade > 0.02 && ctx.state === 'running') {
         try {
           var now = ctx.currentTime;
           var pop = ctx.createBufferSource();
@@ -137,6 +163,9 @@
           pop.connect(bp);
           bp.connect(g);
           g.connect(channelGains.fire);
+          pop.onended = function () {
+            try { pop.disconnect(); bp.disconnect(); g.disconnect(); } catch (e) {}
+          };
           pop.start(now, Math.random() * 2.5, 0.08);
         } catch (e) {
           // Safe no-op
@@ -298,7 +327,27 @@
         applyGainSmooth(channelGains[ch].gain, state.mix[ch], 0.12);
       });
 
-      scheduleCrackle();
+      ensureCrackle();
+    }
+
+    function bindVisibility() {
+      if (visibilityHandler || typeof document === 'undefined' || !document.addEventListener) return;
+      visibilityHandler = function () {
+        if (destroyed || !ctx) return;
+        try {
+          if (document.hidden) {
+            stopCrackle();
+            if (ctx.state === 'running' && typeof ctx.suspend === 'function') {
+              ctx.suspend().catch(function () {});
+            }
+          } else if (unlocked && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            ctx.resume().then(function () {
+              ensureCrackle();
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      };
+      document.addEventListener('visibilitychange', visibilityHandler);
     }
 
     function unlock() {
@@ -309,11 +358,31 @@
         if (!ctx) {
           ctx = new Ctor();
           buildGraph();
+          bindVisibility();
         }
+        // Play a 1-sample silent buffer to satisfy strict autoplay policies
+        try {
+          var silentBuf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+          var silentSrc = ctx.createBufferSource();
+          silentSrc.buffer = silentBuf;
+          silentSrc.connect(ctx.destination);
+          silentSrc.onended = function () {
+            try { silentSrc.disconnect(); } catch (e) {}
+          };
+          silentSrc.start(0);
+        } catch (e) {}
+
         if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-          ctx.resume().catch(function () {});
+          ctx.resume().then(function () {
+            if (!destroyed) {
+              unlocked = true;
+              ensureCrackle();
+            }
+          }).catch(function () {});
+        } else {
+          unlocked = true;
+          ensureCrackle();
         }
-        unlocked = true;
         return true;
       } catch (e) {
         return false;
@@ -332,6 +401,7 @@
           }
         }
       });
+      ensureCrackle();
     }
 
     function setMasterVolume(vol0to100) {
@@ -347,6 +417,7 @@
       if (masterGain) {
         applyGainSmooth(masterGain.gain, computeMasterGain(), 0.06);
       }
+      ensureCrackle();
     }
 
     function setSleepFade(factor0to1) {
@@ -357,11 +428,47 @@
       }
     }
 
+    function playFocusChime(phase) {
+      if (destroyed || !ctx || !masterGain || state.muted) return false;
+      if (ctx.state !== 'running' || computeMasterGain() <= 0.001) return false;
+      var notes = phase === 'break' ? [528, 660] : [440, 587];
+      var now = ctx.currentTime;
+      try {
+        for (var i = 0; i < notes.length; i++) {
+          (function (freq, startAt) {
+            var osc = ctx.createOscillator();
+            var g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, startAt);
+
+            g.gain.setValueAtTime(0.0001, startAt);
+            g.gain.linearRampToValueAtTime(0.18, startAt + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.35);
+
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.onended = function () {
+              try {
+                osc.disconnect();
+                g.disconnect();
+              } catch (e) {}
+            };
+            osc.start(startAt);
+            osc.stop(startAt + 1.4);
+          })(notes[i], now + i * 0.24);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     function destroy() {
       destroyed = true;
-      if (crackleTimer) {
-        root.clearTimeout(crackleTimer);
-        crackleTimer = null;
+      stopCrackle();
+      if (visibilityHandler && typeof document !== 'undefined' && document.removeEventListener) {
+        document.removeEventListener('visibilitychange', visibilityHandler);
+        visibilityHandler = null;
       }
       sources.forEach(function (s) {
         try { s.stop(); } catch (e) {}
@@ -396,6 +503,7 @@
       setMasterVolume: setMasterVolume,
       setMuted: setMuted,
       setSleepFade: setSleepFade,
+      playFocusChime: playFocusChime,
       destroy: destroy,
       getState: getState
     };

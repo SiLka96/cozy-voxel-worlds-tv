@@ -36,6 +36,9 @@
     </div>
   </div>
 
+  <!-- Pomodoro / Focus HUD Pill -->
+  <div id="focus-hud-pill" class="focus-hud-pill is-hidden" role="status" aria-live="off">Focus 25:00</div>
+
   <!-- 15-Second Fullscreen Live Demo Floating Banner -->
   <div id="demo-banner" class="demo-banner is-hidden" role="status" aria-live="polite">
     <div class="demo-banner-dot"></div>
@@ -120,6 +123,7 @@
               <span class="setting-desc" data-i18n="sequencerHint">Плавно чередует все 14 миров по кругу.</span>
             </div>
             <div id="sequencer-options" class="chip-group"></div>
+            <div id="sequencer-pool-options" class="chip-group" aria-label="Sequencer Pool"></div>
           </div>
 
           <div id="collection-grid" class="collection-grid"></div>
@@ -171,6 +175,31 @@
                 <span class="setting-label" data-i18n="settingTime">Время суток</span>
               </div>
               <div id="setting-time-options" class="chip-group"></div>
+            </div>
+
+            <div class="setting-card setting-card-row">
+              <div class="setting-info">
+                <span class="setting-label" data-i18n="eveningRitualLabel">Вечерний ритуал</span>
+                <span class="setting-desc" data-i18n="eveningRitualDesc">Плавное приглушение звука и света за 10 мин до сна</span>
+              </div>
+              <div class="chip-group">
+                <button class="chip focusable" type="button" data-evening-ritual="true" data-i18n="toggleOn">Вкл</button>
+                <button class="chip focusable" type="button" data-evening-ritual="false" data-i18n="toggleOff">Выкл</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-info">
+                <span class="setting-label" data-i18n="settingSeason">Сезон</span>
+              </div>
+              <div id="setting-season-options" class="chip-group"></div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-info">
+                <span class="setting-label" data-i18n="settingWeather">Погода</span>
+              </div>
+              <div id="setting-weather-options" class="chip-group"></div>
             </div>
 
             <div class="setting-card">

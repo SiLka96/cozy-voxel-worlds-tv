@@ -27,6 +27,10 @@ android {
         !keyPass.isNullOrBlank() &&
         file(keystorePath).exists()
 
+    if (System.getenv("REQUIRE_RELEASE_SIGNING") == "true" && !hasReleaseSigning) {
+        throw GradleException("Release signing keystore required when REQUIRE_RELEASE_SIGNING=true")
+    }
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {

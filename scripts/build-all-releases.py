@@ -25,22 +25,37 @@ VERSION = "1.0.0"
 BUILD_TIME = int(time.time())
 
 
-def add_dir_to_zip(zf: zipfile.ZipFile, src_dir: Path, prefix: str = "") -> int:
+def add_dir_to_zip(
+    zf: zipfile.ZipFile,
+    src_dir: Path,
+    prefix: str = "",
+    exclude_dirs: set[str] | None = None,
+) -> int:
     count = 0
     if not src_dir.exists():
         return 0
+    skip_dirs = exclude_dirs or set()
     for item in sorted(src_dir.rglob("*")):
-        if item.is_file():
-            rel = item.relative_to(src_dir).as_posix()
-            arcname = f"{prefix}{rel}" if prefix else rel
-            zf.write(item, arcname)
-            count += 1
+        if not item.is_file():
+            continue
+        rel_parts = item.relative_to(src_dir).parts
+        if skip_dirs and any(part in skip_dirs for part in rel_parts[:-1]):
+            continue
+        rel = item.relative_to(src_dir).as_posix()
+        arcname = f"{prefix}{rel}" if prefix else rel
+        zf.write(item, arcname)
+        count += 1
     return count
 
 
-def build_zip(out_path: Path, src_dir: Path, prefix: str = "") -> None:
+def build_zip(
+    out_path: Path,
+    src_dir: Path,
+    prefix: str = "",
+    exclude_dirs: set[str] | None = None,
+) -> None:
     with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        add_dir_to_zip(zf, src_dir, prefix=prefix)
+        add_dir_to_zip(zf, src_dir, prefix=prefix, exclude_dirs=exclude_dirs)
 
 
 def build_tizen_wgt() -> Path:
@@ -133,9 +148,13 @@ def build_roku_zip(out_name: str, is_screensaver: bool = False) -> Path:
     return out_path
 
 
-def build_project_zip(out_name: str, src_dir: Path) -> Path:
+def build_project_zip(
+    out_name: str,
+    src_dir: Path,
+    exclude_dirs: set[str] | None = None,
+) -> Path:
     out_path = RELEASES_DIR / out_name
-    build_zip(out_path, src_dir)
+    build_zip(out_path, src_dir, exclude_dirs=exclude_dirs)
     return out_path
 
 
@@ -159,11 +178,18 @@ def main() -> None:
         build_webos_ipk(),
         build_roku_zip(f"cozy-voxel-worlds-roku-channel-v{VERSION}.zip", is_screensaver=False),
         build_roku_zip(f"cozy-voxel-worlds-roku-screensaver-v{VERSION}.zip", is_screensaver=True),
-        build_project_zip(f"cozy-voxel-worlds-android-tv-project-v{VERSION}.zip", PLATFORMS_DIR / "android-tv"),
-        build_project_zip(f"cozy-voxel-worlds-tvos-project-v{VERSION}.zip", PLATFORMS_DIR / "tvos"),
+        build_project_zip(
+            f"cozy-voxel-worlds-android-tv-project-v{VERSION}.zip",
+            PLATFORMS_DIR / "android-tv",
+            exclude_dirs={"build", ".gradle"},
+        ),
         build_project_zip(f"cozy-voxel-worlds-web-pwa-v{VERSION}.zip", DIST_DIR / "web-pwa"),
         build_project_zip(f"cozy-voxel-worlds-store-kit-v{VERSION}.zip", STORE_KIT_DIR),
     ]
+    # Include any pre-built APK / AAB installers already in releases/
+    for extra in sorted(RELEASES_DIR.iterdir()):
+        if extra.is_file() and extra.suffix.lower() in {".apk", ".aab"}:
+            artifacts.append(extra)
     sums_path = write_sha256sums(artifacts)
     print(f"Built {len(artifacts)} release artifacts in {RELEASES_DIR}:")
     for a in artifacts:

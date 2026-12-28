@@ -7,6 +7,7 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.net.Inet4Address
+import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
@@ -17,6 +18,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
@@ -27,11 +31,20 @@ class LocalRemoteServer(
     private val onRemoteStateUpdate: (String) -> Unit
 ) {
     private data class ChallengeEntry(val answer: Int, val expiresAt: Long)
+    private data class SseClient(val output: OutputStream, val lock: Any = Any())
 
     private val running = AtomicBoolean(false)
     private var serverSocket: ServerSocket? = null
-    private val executor: ExecutorService = Executors.newCachedThreadPool()
-    private val sseClients = CopyOnWriteArrayList<OutputStream>()
+    private val acceptExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val executor: ExecutorService = ThreadPoolExecutor(
+        2,
+        16,
+        30L,
+        TimeUnit.SECONDS,
+        LinkedBlockingQueue(32),
+        ThreadPoolExecutor.AbortPolicy()
+    )
+    private val sseClients = CopyOnWriteArrayList<SseClient>()
     private val currentState = AtomicReference(defaultStateJson())
     private val challenges = ConcurrentHashMap<String, ChallengeEntry>()
     private val random = SecureRandom()
@@ -67,10 +80,11 @@ class LocalRemoteServer(
 
     fun start() {
         if (!running.compareAndSet(false, true)) return
-        executor.execute {
+        acceptExecutor.execute {
             try {
-                val socket = ServerSocket(port)
+                val socket = ServerSocket()
                 socket.reuseAddress = true
+                socket.bind(InetSocketAddress(port))
                 serverSocket = socket
                 while (running.get()) {
                     val client = try {
@@ -78,7 +92,14 @@ class LocalRemoteServer(
                     } catch (_: Exception) {
                         if (!running.get()) break else continue
                     }
-                    executor.execute { handleClient(client) }
+                    try {
+                        executor.execute { handleClient(client) }
+                    } catch (_: Exception) {
+                        try {
+                            client.close()
+                        } catch (_: Exception) {
+                        }
+                    }
                 }
             } catch (_: Exception) {
                 running.set(false)
@@ -93,14 +114,15 @@ class LocalRemoteServer(
         } catch (_: Exception) {
         }
         serverSocket = null
-        sseClients.forEach { out ->
+        sseClients.forEach { client ->
             try {
-                out.close()
+                client.output.close()
             } catch (_: Exception) {
             }
         }
         sseClients.clear()
         challenges.clear()
+        acceptExecutor.shutdownNow()
         executor.shutdownNow()
     }
 
@@ -157,6 +179,11 @@ class LocalRemoteServer(
                 ?.trim()
                 ?.toIntOrNull()
                 ?: 0
+
+            if (contentLength > 65536) {
+                sendJson(output, 413, """{"ok":false,"error":"PAYLOAD_TOO_LARGE"}""")
+                return
+            }
 
             val body = if (contentLength in 1..65536) {
                 val buf = ByteArray(contentLength)
@@ -238,20 +265,25 @@ class LocalRemoteServer(
                     }
                     output.write(headers.toByteArray(StandardCharsets.UTF_8))
                     val stateJson = pruneExpiredDemo(System.currentTimeMillis())
-                    val initMsg = "event: state\ndata: $stateJson\n\n"
-                    output.write(initMsg.toByteArray(StandardCharsets.UTF_8))
-                    output.flush()
-                    sseClients.add(output)
+                    val initMsg = "event: state\ndata: $stateJson\n\n".toByteArray(StandardCharsets.UTF_8)
+                    val sseClient = SseClient(output)
+                    synchronized(sseClient.lock) {
+                        output.write(initMsg)
+                        output.flush()
+                    }
+                    sseClients.add(sseClient)
                     while (running.get() && !socket.isClosed) {
                         Thread.sleep(15000)
                         try {
-                            output.write(": heartbeat\n\n".toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
+                            synchronized(sseClient.lock) {
+                                output.write(": heartbeat\n\n".toByteArray(StandardCharsets.UTF_8))
+                                output.flush()
+                            }
                         } catch (_: Exception) {
                             break
                         }
                     }
-                    sseClients.remove(output)
+                    sseClients.remove(sseClient)
                 }
 
                 method == "GET" -> {
@@ -469,24 +501,21 @@ class LocalRemoteServer(
             return
         }
 
-        val receipt = req.optString("platformReceipt", "").trim()
-        if (receipt.isEmpty()) {
-            val now = System.currentTimeMillis()
-            pruneExpiredChallenges(now)
-            val challengeId = req.optString("challengeId", "")
-            val stored = if (challengeId.isNotEmpty()) challenges.remove(challengeId) else null
-            val hasAnswer = req.has("answer") && !req.isNull("answer")
-            val parsedAnswer = if (hasAnswer) req.optDouble("answer", Double.NaN) else Double.NaN
+        val now = System.currentTimeMillis()
+        pruneExpiredChallenges(now)
+        val challengeId = req.optString("challengeId", "")
+        val stored = if (challengeId.isNotEmpty()) challenges.remove(challengeId) else null
+        val hasAnswer = req.has("answer") && !req.isNull("answer")
+        val parsedAnswer = if (hasAnswer) req.optDouble("answer", Double.NaN) else Double.NaN
 
-            if (
-                stored == null ||
-                now >= stored.expiresAt ||
-                parsedAnswer.isNaN() ||
-                abs(parsedAnswer - stored.answer.toDouble()) > 0.001
-            ) {
-                sendJson(output, 403, """{"ok":false,"error":"PARENTAL_GATE_FAILED"}""")
-                return
-            }
+        if (
+            stored == null ||
+            now >= stored.expiresAt ||
+            parsedAnswer.isNaN() ||
+            abs(parsedAnswer - stored.answer.toDouble()) > 0.001
+        ) {
+            sendJson(output, 403, """{"ok":false,"error":"PARENTAL_GATE_FAILED"}""")
+            return
         }
 
         val now = System.currentTimeMillis()
@@ -597,14 +626,16 @@ class LocalRemoteServer(
 
     private fun broadcastSseEvent(event: String, jsonPayload: String) {
         val frame = "event: $event\ndata: $jsonPayload\n\n".toByteArray(StandardCharsets.UTF_8)
-        sseClients.forEach { out ->
+        sseClients.forEach { client ->
             try {
-                out.write(frame)
-                out.flush()
+                synchronized(client.lock) {
+                    client.output.write(frame)
+                    client.output.flush()
+                }
             } catch (_: Exception) {
-                sseClients.remove(out)
+                sseClients.remove(client)
                 try {
-                    out.close()
+                    client.output.close()
                 } catch (_: Exception) {
                 }
             }
@@ -622,6 +653,7 @@ class LocalRemoteServer(
             400 -> "Bad Request"
             403 -> "Forbidden"
             404 -> "Not Found"
+            413 -> "Payload Too Large"
             else -> "Error"
         }
         val headers = buildString {
@@ -671,6 +703,7 @@ class LocalRemoteServer(
             lower.endsWith(".png") -> "image/png"
             lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
             lower.endsWith(".webp") -> "image/webp"
+            lower.endsWith(".woff2") -> "font/woff2"
             lower.endsWith(".ico") -> "image/x-icon"
             else -> "application/octet-stream"
         }

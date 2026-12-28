@@ -6,6 +6,7 @@ final class LocalRemoteServer: ObservableObject {
 
     private let port: NWEndpoint.Port = 3838
     private var listener: NWListener?
+    private let sseQueue = DispatchQueue(label: "com.cozyvoxel.remote.sse")
     private var sseConnections: [NWConnection] = []
     private var onStateUpdate: (([String: Any]) -> Void)?
 
@@ -26,8 +27,11 @@ final class LocalRemoteServer: ObservableObject {
     func stop() {
         listener?.cancel()
         listener = nil
-        sseConnections.forEach { $0.cancel() }
-        sseConnections.removeAll()
+        sseQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.sseConnections.forEach { $0.cancel() }
+            self.sseConnections.removeAll()
+        }
     }
 
     private func handle(connection: NWConnection) {
@@ -57,8 +61,16 @@ final class LocalRemoteServer: ObservableObject {
                 self.sendHTTP(connection, status: "200 OK", contentType: "application/json", body: "{\"ok\":true}")
             } else if method == "GET" && path == "/api/events" {
                 let headers = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\nevent: ready\ndata: {\"ok\":true}\n\n"
-                connection.send(content: headers.data(using: .utf8), completion: .idempotent)
-                self.sseConnections.append(connection)
+                connection.send(content: headers.data(using: .utf8), completion: .contentProcessed { [weak self] error in
+                    guard let self = self else { return }
+                    if error != nil {
+                        connection.cancel()
+                        return
+                    }
+                    self.sseQueue.async {
+                        self.sseConnections.append(connection)
+                    }
+                })
             } else {
                 let html = "<!doctype html><html><body style='background:#0e0b1a;color:#fff;font-family:sans-serif;padding:24px'><h2>Cozy Voxel Worlds TV Remote</h2><p>Connected to Apple TV.</p></body></html>"
                 self.sendHTTP(connection, status: "200 OK", contentType: "text/html; charset=utf-8", body: html)
@@ -69,8 +81,19 @@ final class LocalRemoteServer: ObservableObject {
     private func broadcastSSE(_ json: String) {
         let frame = "event: state\ndata: \(json)\n\n"
         guard let data = frame.data(using: .utf8) else { return }
-        for conn in sseConnections {
-            conn.send(content: data, completion: .idempotent)
+        sseQueue.async { [weak self] in
+            guard let self = self else { return }
+            let snapshot = self.sseConnections
+            for conn in snapshot {
+                conn.send(content: data, completion: .contentProcessed { [weak self] error in
+                    if error != nil {
+                        conn.cancel()
+                        self?.sseQueue.async {
+                            self?.sseConnections.removeAll { $0 === conn }
+                        }
+                    }
+                })
+            }
         }
     }
 

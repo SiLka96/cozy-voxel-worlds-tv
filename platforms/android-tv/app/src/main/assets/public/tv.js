@@ -92,7 +92,9 @@
     dom.drawerCloseBtn = document.getElementById('drawer-close-btn');
     dom.drawerTabs = Array.prototype.slice.call(document.querySelectorAll('.drawer-tab'));
     dom.sequencerOptions = document.getElementById('sequencer-options');
+    dom.sequencerPoolOptions = document.getElementById('sequencer-pool-options');
     dom.collectionGrid = document.getElementById('collection-grid');
+    dom.focusHudPill = document.getElementById('focus-hud-pill');
 
     dom.masterVolumeVal = document.getElementById('master-volume-val');
     dom.masterVolumeFill = document.getElementById('master-volume-fill');
@@ -105,6 +107,8 @@
 
     dom.settingSleepOptions = document.getElementById('setting-sleep-options');
     dom.settingTimeOptions = document.getElementById('setting-time-options');
+    dom.settingSeasonOptions = document.getElementById('setting-season-options');
+    dom.settingWeatherOptions = document.getElementById('setting-weather-options');
     dom.brightnessVal = document.getElementById('brightness-val');
     dom.brightnessFill = document.getElementById('brightness-fill');
     dom.brightnessSlider = document.getElementById('brightness-slider');
@@ -358,6 +362,9 @@
       var dim = Math.max(0, (100 - state.brightness) / 100);
       dom.nightlight.style.backgroundColor = 'rgba(18, 12, 6, ' + (dim * 0.42).toFixed(3) + ')';
     }
+    if (dom.qrSvgContainer) {
+      dom.qrSvgContainer.classList.toggle('is-night-dimmed', Number(state.brightness) < 65);
+    }
 
     if (audioEngine) {
       audioEngine.setMasterVolume(state.masterVolume);
@@ -463,6 +470,29 @@
       actBadge.textContent = t('worldActiveTag');
       badges.appendChild(actBadge);
     }
+
+    var favList = Array.isArray(state.favorites) ? state.favorites : [];
+    var isFav = favList.indexOf(world.id) !== -1;
+    var favBtn = document.createElement('span');
+    favBtn.className = 'world-fav-btn' + (isFav ? ' is-fav' : '');
+    favBtn.setAttribute('role', 'button');
+    favBtn.setAttribute('tabindex', '0');
+    favBtn.setAttribute('aria-label', isFav ? t('favRemove') : t('favAdd'));
+    favBtn.setAttribute('title', isFav ? t('favRemove') : t('favAdd'));
+    favBtn.textContent = isFav ? '★' : '☆';
+    favBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      unlockAudioOnGesture();
+      toggleFavoriteWorld(world.id);
+    });
+    favBtn.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        toggleFavoriteWorld(world.id);
+      }
+    });
+    thumbWrap.appendChild(favBtn);
 
     thumbWrap.appendChild(badges);
     btn.appendChild(thumbWrap);
@@ -581,6 +611,19 @@
     }
   }
 
+  function toggleFavoriteWorld(worldId) {
+    var list = Array.isArray(state.favorites) ? state.favorites.slice() : [];
+    var idx = list.indexOf(worldId);
+    if (idx === -1) {
+      list.push(worldId);
+    } else {
+      list.splice(idx, 1);
+    }
+    applyLocalAndSync({ favorites: list });
+    renderHeroAndQuick();
+    renderCollectionDrawer();
+  }
+
   function renderCollectionDrawer() {
     dom.sequencerOptions.innerHTML = '';
     for (var s = 0; s < Shared.SEQUENCER_OPTIONS.length; s += 1) {
@@ -606,6 +649,23 @@
         });
         dom.sequencerOptions.appendChild(chip);
       })(Shared.SEQUENCER_OPTIONS[s]);
+    }
+
+    if (dom.sequencerPoolOptions) {
+      dom.sequencerPoolOptions.innerHTML = '';
+      var curPool = state.sequencerPool || 'all';
+      ['all', 'favorites'].forEach(function (poolId) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip focusable' + (curPool === poolId ? ' is-active' : '');
+        chip.textContent = poolId === 'favorites' ? t('seqPoolFavorites') : t('seqPoolAll');
+        chip.addEventListener('click', function () {
+          unlockAudioOnGesture();
+          applyLocalAndSync({ sequencerPool: poolId });
+          renderCollectionDrawer();
+        });
+        dom.sequencerPoolOptions.appendChild(chip);
+      });
     }
 
     dom.collectionGrid.innerHTML = '';
@@ -743,6 +803,54 @@
       })(Shared.TIME_MODES[j]);
     }
 
+    // Evening Ritual toggle
+    var eveningChips = document.querySelectorAll('[data-evening-ritual]');
+    for (var e = 0; e < eveningChips.length; e += 1) {
+      var isEv = eveningChips[e].getAttribute('data-evening-ritual') === 'true';
+      eveningChips[e].classList.toggle('is-active', Boolean(state.eveningRitual) === isEv);
+    }
+
+    // Season chips
+    if (dom.settingSeasonOptions && Array.isArray(Shared.SEASONS)) {
+      dom.settingSeasonOptions.innerHTML = '';
+      var curSeason = state.season || 'auto';
+      Shared.SEASONS.forEach(function (seasonId) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip focusable' + (curSeason === seasonId ? ' is-active' : '');
+        chip.textContent = t('season_' + seasonId);
+        chip.addEventListener('click', function () {
+          unlockAudioOnGesture();
+          applyLocalAndSync({ season: seasonId });
+          renderSettingsDrawer();
+        });
+        dom.settingSeasonOptions.appendChild(chip);
+      });
+    }
+
+    // Weather override chips (Pro-gated when !== 'auto')
+    if (dom.settingWeatherOptions && Array.isArray(Shared.WEATHER_MODES)) {
+      dom.settingWeatherOptions.innerHTML = '';
+      var curWeather = state.weatherOverride || 'auto';
+      Shared.WEATHER_MODES.forEach(function (wId) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip focusable' + (curWeather === wId ? ' is-active' : '');
+        if (wId !== 'auto' && !state.isPro) chip.classList.add('is-pro-locked');
+        chip.textContent = t('weather_' + wId);
+        chip.addEventListener('click', function () {
+          unlockAudioOnGesture();
+          if (wId !== 'auto' && !state.isPro) {
+            openProModal();
+            return;
+          }
+          applyLocalAndSync({ weatherOverride: wId });
+          renderSettingsDrawer();
+        });
+        dom.settingWeatherOptions.appendChild(chip);
+      });
+    }
+
     // Clock mode & 24h toggle
     var clockChips = document.querySelectorAll('[data-clock-mode]');
     for (var c = 0; c < clockChips.length; c += 1) {
@@ -833,15 +941,34 @@
     }
   }
 
+  function isStaticRemoteHost() {
+    return typeof location !== 'undefined' &&
+      (location.protocol === 'file:' || (location.hostname && location.hostname.endsWith('.github.io')));
+  }
+
   function renderQrModal() {
+    var hasLocalServer = serverOnline && !isStaticRemoteHost();
     var url = serverInfo && serverInfo.remoteUrl
       ? serverInfo.remoteUrl
-      : IS_HTTP
-        ? window.location.origin + '/remote.html'
-        : t('qrLocalOnly');
+      : (hasLocalServer && IS_HTTP ? window.location.origin + '/remote.html' : '');
 
+    if (dom.qrSvgContainer) {
+      dom.qrSvgContainer.classList.toggle('is-night-dimmed', Number(state.brightness) < 65);
+    }
+
+    if (!hasLocalServer || !url) {
+      dom.qrUrlText.textContent = t('qrStandaloneTitle');
+      dom.qrOfflineNote.textContent = t('qrStandaloneDesc');
+      dom.qrOfflineNote.classList.remove('is-hidden');
+      dom.qrSvgContainer.innerHTML = '';
+      dom.qrSvgContainer.classList.add('is-hidden');
+      return;
+    }
+
+    dom.qrSvgContainer.classList.remove('is-hidden');
     dom.qrUrlText.textContent = url;
-    dom.qrOfflineNote.classList.toggle('is-hidden', serverOnline);
+    dom.qrOfflineNote.textContent = t('qrWifiTips');
+    dom.qrOfflineNote.classList.remove('is-hidden');
 
     if (window.CozyQR && typeof window.CozyQR.renderSvg === 'function') {
       try {
@@ -1413,15 +1540,45 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Timers: Clock, Sleep Fade, World Sequencer, OLED Orbit Clock Sync
   // ---------------------------------------------------------------------------
+  // Timers: Clock, Focus HUD, Sleep Fade (Evening Ritual), World Sequencer
+  // ---------------------------------------------------------------------------
+  function renderFocusHud(now) {
+    if (!dom.focusHudPill) return;
+    if (!state.focusMode || state.focusMode === 'off' || !state.focusEndsAt) {
+      dom.focusHudPill.classList.add('is-hidden');
+      return;
+    }
+    var remSec = Math.max(0, Math.ceil((state.focusEndsAt - now) / 1000));
+    var mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+    var ss = String(remSec % 60).padStart(2, '0');
+    var label = state.focusPhase === 'break' ? t('focusPhaseBreak') : t('focusPhaseWork');
+    dom.focusHudPill.textContent = label + ' ' + mm + ':' + ss;
+    dom.focusHudPill.classList.remove('is-hidden');
+  }
+
   function startBackgroundTimers() {
     window.setInterval(function () {
       var now = Date.now();
       renderClock();
       renderTopBar();
 
-      // Sleep timer gradual fade-out in final 60s
+      // Pomodoro / Focus timer tick & transition chime
+      if (typeof Shared.computeFocusTick === 'function') {
+        var tick = Shared.computeFocusTick(state, now);
+        if (tick && tick.transitioned) {
+          state.focusPhase = tick.focusPhase;
+          state.focusEndsAt = tick.focusEndsAt;
+          if (audioEngine && typeof audioEngine.playFocusChime === 'function') {
+            audioEngine.playFocusChime(tick.focusPhase);
+          }
+          saveLocalState();
+          applyLocalAndSync({ focusPhase: tick.focusPhase, focusEndsAt: tick.focusEndsAt });
+        }
+      }
+      renderFocusHud(now);
+
+      // Sleep timer gradual fade-out: 10 min (or 25% of total sleep) with Evening Ritual, else 60s
       if (state.sleepEndsAt) {
         var remaining = state.sleepEndsAt - now;
         if (remaining <= 0) {
@@ -1434,26 +1591,42 @@
             saveLocalState();
           }
         } else {
-          var fadeFactor = remaining < 60000 ? Math.max(0.02, remaining / 60000) : 1;
+          var totalSleepMs = (Number(state.sleepTimerMinutes) || 0) * 60000;
+          var fadeWindowMs = state.eveningRitual
+            ? Math.min(600000, totalSleepMs > 0 ? totalSleepMs * 0.25 : 600000)
+            : 60000;
+          var fadeFactor = fadeWindowMs > 0 && remaining < fadeWindowMs
+            ? Math.max(0.02, remaining / fadeWindowMs)
+            : 1;
           if (audioEngine) audioEngine.setSleepFade(fadeFactor);
+          if (dom.nightlight && state.eveningRitual) {
+            var baseDim = Math.max(0, (100 - state.brightness) / 100) * 0.42;
+            var ritualExtra = (1 - fadeFactor) * 0.58;
+            dom.nightlight.style.backgroundColor = 'rgba(18, 12, 6, ' + Math.min(0.92, baseDim + ritualExtra).toFixed(3) + ')';
+          }
         }
       } else if (audioEngine && !sleepCompleted) {
         audioEngine.setSleepFade(1);
       }
 
-      // World sequencer auto-rotation (Pro only)
+      // World sequencer auto-rotation (Pro only, honors sequencerPool)
       if (state.isPro && state.sequencerMinutes > 0 && !state.demoWorldId) {
         var intervalMs = state.sequencerMinutes * 60000;
         if (now - sequencerLastSwitchAt >= intervalMs) {
           sequencerLastSwitchAt = now;
+          var favList = Array.isArray(state.favorites) ? state.favorites : [];
+          var pool = (state.sequencerPool === 'favorites' && favList.length > 0)
+            ? Shared.WORLDS.filter(function (w) { return favList.indexOf(w.id) !== -1; })
+            : Shared.WORLDS;
+          if (pool.length === 0) pool = Shared.WORLDS;
           var idx = -1;
-          for (var i = 0; i < Shared.WORLDS.length; i += 1) {
-            if (Shared.WORLDS[i].id === state.worldId) {
+          for (var i = 0; i < pool.length; i += 1) {
+            if (pool[i].id === state.worldId) {
               idx = i;
               break;
             }
           }
-          var nextWorld = Shared.WORLDS[(idx + 1) % Shared.WORLDS.length];
+          var nextWorld = pool[(idx + 1) % pool.length];
           if (nextWorld) {
             applyLocalAndSync({ worldId: nextWorld.id });
           }
@@ -1570,6 +1743,16 @@
           applyLocalAndSync({ oledOrbit: el.getAttribute('data-oled-orbit') === 'true' });
         });
       })(oledChips[o]);
+    }
+
+    var eveningChips = document.querySelectorAll('[data-evening-ritual]');
+    for (var ev = 0; ev < eveningChips.length; ev += 1) {
+      (function (el) {
+        el.addEventListener('click', function () {
+          applyLocalAndSync({ eveningRitual: el.getAttribute('data-evening-ritual') === 'true' });
+          renderSettingsDrawer();
+        });
+      })(eveningChips[ev]);
     }
 
     var langChips = document.querySelectorAll('[data-lang]');

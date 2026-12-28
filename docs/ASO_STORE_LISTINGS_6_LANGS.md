@@ -1,6 +1,6 @@
 # Cozy Voxel Worlds TV — ASO Store Listings (6 Languages)
 
-Ready-to-paste copy for **Google Play TV**, **Apple tvOS App Store**, **Amazon Fire TV**, **Samsung Tizen Seller Office**, **LG webOS Seller Lounge**, and **Roku Channel Store**.
+Ready-to-paste copy for **Google Play TV**, **Amazon Fire TV**, **Samsung Tizen Seller Office**, **LG webOS Seller Lounge**, and **Roku Channel Store**.
 
 - **App ID / Bundle ID:** `com.cozyvoxel.worlds`
 - **Version:** `1.0.0`
@@ -31,7 +31,7 @@ No ads. No cloud accounts. No tracking. Just quiet beauty on your screen.
 - **Cyber-Lofi Rooftop (PRO):** A cozy cutaway study room overlooking night rain, warm desk lamp glow, plants, and gentle rain streaks.
 
 **Built for Big Screens & OLED Panels**
-- **10-Foot TV Interface:** Clean glassmorphic navigation crafted for D-pad remotes and Siri/Voice remotes.
+- **10-Foot TV Interface:** Clean glassmorphic navigation crafted for D-pad remotes and voice remotes.
 - **OLED Pixel Orbit:** Subtle micro-shifting every few minutes to help protect static screen areas during long ambient sessions.
 - **Sleep Timer & Auto Dimmer:** Fade brightness and audio smoothly in 15, 30, 60, or 120 minutes.
 - **Ambient Clock & Day/Night Sync:** Minimal ivory clock widget synced to your local time.
@@ -52,7 +52,7 @@ Works offline out of the box. Zero advertisements, zero analytics scripts, zero 
 | --- | --- | --- | --- |
 | `cozy_pro_monthly` | Cozy Pro Monthly | $1.99 / mo | Unlock all premium voxel sanctuaries, full multi-layer sound mixer, and future world drops. Cancel anytime. |
 | `cozy_pro_yearly` | Cozy Pro Yearly | $9.99 / yr | Best recurring value (save 58%). Unlocks every premium world, full sound mixer, and all upcoming seasonal scenes. |
-| `cozy_pro_lifetime` | Cozy Pro Lifetime | $4.99–$6.99 | One-time purchase to permanently unlock all launch sanctuaries and the complete Ambient Sound Mixer on your TV. |
+| `cozy_pro_lifetime` | Cozy Pro Lifetime | $14.99 (US) / €14.99 (EU) / $12.99 (CIS) / $16.99 (Tier-1 Plus) | One-time purchase to permanently unlock all launch sanctuaries and the complete Ambient Sound Mixer on your TV (vs $9.99/yr). |
 
 ---
 
@@ -93,7 +93,7 @@ Works offline out of the box. Zero advertisements, zero analytics scripts, zero 
 | --- | --- | --- | --- |
 | `cozy_pro_monthly` | Cozy Pro (месяц) | $1.99 / мес | Полный доступ ко всем премиум-мирам и всем каналам микшера звуков. |
 | `cozy_pro_yearly` | Cozy Pro (год) | $9.99 / год | Выгода 58%: все премиум-миры, микшер и будущие обновления. |
-| `cozy_pro_lifetime` | Cozy Pro (навсегда) | $4.99–$6.99 | Разовая покупка навсегда открывает все стартовые миры и микшер звуков. |
+| `cozy_pro_lifetime` | Cozy Pro (навсегда) | $12.99 (СНГ) / $14.99 (США) / €14.99 (Европа) / $16.99 (Tier-1 Plus) | Разовая покупка навсегда открывает все стартовые миры и микшер звуков (против $9.99/год). |
 
 ---
 
@@ -133,7 +133,7 @@ Sin anuncios. Sin cuentas. Sin rastreo.
 | --- | --- | --- | --- |
 | `cozy_pro_monthly` | Cozy Pro Mensual | $1.99 / mes | Desbloquea todos los mundos premium y el mezclador ambiental completo. |
 | `cozy_pro_yearly` | Cozy Pro Anual | $9.99 / año | Ahorra un 58% con acceso anual a todos los santuarios y futuras escenas. |
-| `cozy_pro_lifetime` | Cozy Pro De por vida | $4.99–$6.99 | Compra única para desbloquear permanentemente todos los mundos iniciales y el mezclador. |
+| `cozy_pro_lifetime` | Cozy Pro De por vida | $14.99 (EE. UU.) / €14.99 (UE) / $12.99 (CEI) / $16.99 (Tier-1 Plus) | Compra única para desbloquear permanentemente todos los mundos iniciales y el mezclador (vs $9.99/año). |
 
 ---
 
@@ -173,7 +173,7 @@ Keine Werbung. Kein Konto. Kein Tracking.
 | --- | --- | --- | --- |
 | `cozy_pro_monthly` | Cozy Pro Monatlich | $1.99 / Monat | Schaltet alle Premium-Welten und den kompletten Soundmixer frei. |
 | `cozy_pro_yearly` | Cozy Pro Jährlich | $9.99 / Jahr | 58 % sparen: alle Welten, Soundmixer und zukünftige Szenen. |
-| `cozy_pro_lifetime` | Cozy Pro Dauerhaft | $4.99–$6.99 | Einmaliger Kauf für alle Start-Welten und den vollständigen Mixer. |
+| `cozy_pro_lifetime` | Cozy Pro Dauerhaft | €14.99 (EU) / $14.99 (US) / $12.99 (CIS) / $16.99 (Tier-1 Plus) | Einmaliger Kauf für alle Start-Welten und den vollständigen Mixer (vs. $9.99/Jahr). |
 
 ---
 
@@ -213,7 +213,7 @@ Keine Werbung. Kein Konto. Kein Tracking.
 | --- | --- | --- | --- |
 | `cozy_pro_monthly` | Cozy Pro 月額 | $1.99 / 月 | すべてのプレミアムワールドと環境音ミキサーの全チャンネルを解放します。 |
 | `cozy_pro_yearly` | Cozy Pro 年額 | $9.99 / 年 | 58%お得。全ワールド・ミキサー・今後の追加シーンが利用できます。 |
-| `cozy_pro_lifetime` | Cozy Pro 買い切り | $4.99–$6.99 | 一度の購入で、全初期ワールドと完全版環境音ミキサーを永久解放します。 |
+| `cozy_pro_lifetime` | Cozy Pro 買い切り | $14.99 (米国) / €14.99 (欧州) / $12.99 (CIS) / $16.99 (Tier-1 Plus) | 一度の購入で、全初期ワールドと完全版環境音ミキサーを永久解放します（年額$9.99対比）。 |
 
 ---
 
@@ -253,4 +253,4 @@ Sem anúncios. Sem cadastro. Sem rastreamento.
 | --- | --- | --- | --- |
 | `cozy_pro_monthly` | Cozy Pro Mensal | $1.99 / mês | Desbloqueia todos os mundos premium e o mixer de som completo. |
 | `cozy_pro_yearly` | Cozy Pro Anual | $9.99 / ano | Economize 58% com acesso anual a todos os cenários e novidades. |
-| `cozy_pro_lifetime` | Cozy Pro Vitalício | $4.99–$6.99 | Compra única para liberar permanentemente todos os mundos de lançamento e o mixer. |
+| `cozy_pro_lifetime` | Cozy Pro Vitalício | $14.99 (EUA) / €14.99 (EU) / $12.99 (CEI) / $16.99 (Tier-1 Plus) | Compra única para liberar permanentemente todos os mundos de lançamento e o mixer (vs. $9.99/ano). |

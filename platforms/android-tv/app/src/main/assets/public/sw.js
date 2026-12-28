@@ -1,14 +1,16 @@
 /**
- * Cozy Voxel Worlds TV — Offline Service Worker (cozy-voxel-v1)
+ * Cozy Voxel Worlds TV — Offline Service Worker (cozy-voxel-v1.1)
  * Caches static public/ shell assets and always bypasses /api/* requests.
  */
 'use strict';
 
-var CACHE_NAME = 'cozy-voxel-v1';
+var CACHE_NAME = 'cozy-voxel-v1.2';
 var PRECACHE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './fonts/inter-cyrillic.woff2',
+  './fonts/inter-latin.woff2',
   './shared.js',
   './billing.js',
   './i18n.js',
@@ -76,7 +78,10 @@ self.addEventListener('fetch', function (event) {
   }
 
   // Never cache local server API or SSE endpoints
-  if (url.pathname.indexOf('/api/') !== -1) {
+  if (
+    url.pathname.indexOf('/api/') !== -1 ||
+    (req.headers && (req.headers.get('accept') || '').indexOf('text/event-stream') !== -1)
+  ) {
     return;
   }
 
@@ -96,7 +101,15 @@ self.addEventListener('fetch', function (event) {
         }
         return response;
       }).catch(function () {
-        return cached || caches.match('./index.html');
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+        return new Response('Offline', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
       });
 
       return cached || networkFetch;

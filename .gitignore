@@ -2,6 +2,13 @@ node_modules/
 data/
 dist/
 keystore/
+*.p12
+*.jks
+*.keystore
+*.key
+*.crt
+KEYSTORE_CREDENTIALS*.txt
+.env*
 releases/
 *.log
 .DS_Store
