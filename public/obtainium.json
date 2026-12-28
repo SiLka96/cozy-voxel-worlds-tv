@@ -1,0 +1,8 @@
+{
+  "id": "com.cozyvoxel.worlds",
+  "url": "https://github.com/SiLka96/cozy-voxel-worlds-tv",
+  "author": "SiLka96",
+  "name": "Cozy Voxel Worlds TV",
+  "preferredApkIndex": 0,
+  "additionalSettings": "{\"includePrereleases\":false,\"fallbackToOlderReleases\":true,\"filterReleaseTitlesByRegEx\":\"\",\"filterReleaseNotesByRegEx\":\"\",\"verifyLatestTag\":false,\"dontSortReleasesList\":false,\"useLatestAssetAsReleaseDate\":false,\"trackOnly\":false,\"versionExtractionRegEx\":\"\",\"matchGroupToUse\":\"\",\"versionDetection\":true,\"releaseDateAsVersion\":false,\"useVersionCodeAsOSVersion\":false,\"apkFilterRegEx\":\"CozyVoxelWorlds-tv-release-.*\\\\.apk\",\"invertAPKFilter\":false,\"autoApkFilterByArch\":true,\"appName\":\"Cozy Voxel Worlds TV\",\"shizukuPretendToBeGooglePlay\":false,\"allowInsecure\":false,\"exemptFromBackgroundUpdates\":false,\"skipUpdateNotifications\":false,\"about\":\"100% original cozy voxel ambient worlds screensaver and 6-channel soundscape mixer for Android TV, Google TV, and Fire TV. Zero ads, zero tracking, zero third-party trademarks.\"}"
+}

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0c0a">
+  <title>Cozy Voxel Worlds TV — Remote</title>
+  <link rel="stylesheet" href="/remote.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-crest" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>Cozy Voxel</h1>
+          <div class="conn-status" id="connStatus" data-state="reconnecting">
+            <span class="conn-dot" aria-hidden="true"></span>
+            <span id="connLabel">Подключение…</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn lang-btn" id="langToggle" aria-label="Language">RU</button>
+        <button type="button" class="pro-badge-btn" id="headerProBtn">PRO</button>
+      </div>
+    </header>
+
+    <!-- Active Demo Banner -->
+    <div class="demo-banner hidden" id="demoBanner">
+      <div class="demo-banner-info">
+        <span class="demo-dot" aria-hidden="true"></span>
+        <span id="demoBannerText">Демо на ТВ · 15с</span>
+      </div>
+      <div class="demo-banner-actions">
+        <button type="button" class="btn-ghost-sm" id="stopDemoBtn">Стоп</button>
+        <button type="button" class="btn-gold-sm" id="demoUnlockBtn">Открыть Pro</button>
+      </div>
+    </div>
+
+    <!-- Now Playing Summary -->
+    <section class="card hero-card">
+      <div class="hero-row">
+        <div>
+          <div class="eyebrow" id="nowPlayingEyebrow">Сейчас на ТВ</div>
+          <div class="hero-title" id="currentWorldName">Уютная деревня у костра</div>
+          <div class="hero-sub" id="currentWorldSub">Тёплые фонари, домики и треск дров</div>
+        </div>
+        <span class="accent-orb" id="currentWorldOrb" aria-hidden="true"></span>
+      </div>
+      <div class="brightness-block">
+        <div class="slider-header">
+          <label for="brightnessSlider" id="brightnessLabel">Яркость ночника</label>
+          <span class="slider-value" id="brightnessValue">92%</span>
+        </div>
+        <input type="range" id="brightnessSlider" class="gold-slider" min="20" max="100" step="1" value="92">
+      </div>
+    </section>
+
+    <!-- Ambient Sound Mixer -->
+    <section class="card" id="mixerSection">
+      <div class="section-head">
+        <h2 id="mixerTitle">Аудио-микшер</h2>
+        <button type="button" class="pill-btn mute-btn" id="muteToggle">Звук вкл</button>
+      </div>
+
+      <div class="slider-block master-block">
+        <div class="slider-header">
+          <label for="masterVolumeSlider" id="masterVolumeLabel">Общая громкость</label>
+          <span class="slider-value" id="masterVolumeValue">70%</span>
+        </div>
+        <input type="range" id="masterVolumeSlider" class="gold-slider" min="0" max="100" step="1" value="70">
+      </div>
+
+      <div class="pro-lock-banner hidden" id="mixerLockBanner">
+        <div class="pro-lock-copy">
+          <strong id="mixerLockTitle">Микшер 6 звуков доступен в Pro</strong>
+          <span id="mixerLockDesc">Смешивайте костёр, дождь, ветер, ручей, волны и белый шум.</span>
+        </div>
+        <button type="button" class="btn-gold-sm" id="mixerUnlockBtn">Открыть Pro</button>
+      </div>
+
+      <div class="mixer-channels" id="mixerChannels"></div>
+    </section>
+
+    <!-- 14 Worlds Grid -->
+    <section class="card">
+      <div class="section-head">
+        <h2 id="worldsTitle">Миры (14)</h2>
+        <span class="section-hint" id="worldsHint">3 бесплатно · 11 Pro</span>
+      </div>
+      <div class="worlds-grid" id="worldsGrid"></div>
+    </section>
+
+    <!-- Time of Day -->
+    <section class="card">
+      <div class="section-head">
+        <h2 id="timeTitle">Время суток</h2>
+      </div>
+      <div class="pill-row" id="timePills"></div>
+    </section>
+
+    <!-- Sleep Timer -->
+    <section class="card">
+      <div class="section-head">
+        <h2 id="sleepTitle">Таймер сна</h2>
+        <span class="section-hint" id="sleepCountdown"></span>
+      </div>
+      <div class="pill-row" id="sleepPills"></div>
+    </section>
+
+    <!-- Display & OLED Controls -->
+    <section class="card">
+      <div class="section-head">
+        <h2 id="displayTitle">Экран и часы</h2>
+      </div>
+      <div class="control-group">
+        <div class="control-label" id="clockModeLabel">Режим часов</div>
+        <div class="pill-row" id="clockPills"></div>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="control-label" id="oledLabel">OLED Pixel Orbit</div>
+          <div class="control-sub" id="oledSub">Незаметное смещение для защиты матрицы</div>
+        </div>
+        <button type="button" role="switch" aria-checked="true" class="switch active" id="oledToggle">
+          <span class="switch-thumb"></span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <span>Cozy Voxel Worlds TV v1.0.0 · 100% original cozy voxel art style · Zero ads</span>
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Locked World Action Modal -->
+  <div class="sheet-backdrop hidden" id="worldActionSheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lockedWorldTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span class="crest-tag">PRO</span>
+          <h3 id="lockedWorldTitle">Ночной воксельный поезд под дождём</h3>
+          <p class="sheet-sub" id="lockedWorldSub"></p>
+        </div>
+        <button type="button" class="icon-close" id="closeWorldActionBtn" aria-label="Close">×</button>
+      </div>
+      <div class="sheet-actions-stack">
+        <button type="button" class="btn-outline-lg" id="lockedDemoBtn">▶ 15s TV Demo</button>
+        <button type="button" class="btn-gold-lg" id="lockedUnlockBtn">Открыть Pro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pro Upgrade & Parental Gate Bottom Sheet -->
+  <div class="sheet-backdrop hidden" id="proSheet">
+    <div class="sheet sheet-tall" role="dialog" aria-modal="true" aria-labelledby="proSheetTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span class="crest-tag">COZY PRO</span>
+          <h3 id="proSheetTitle">Все 14 воксельных миров</h3>
+          <p class="sheet-sub" id="proSheetSub">Без рекламы, без подвохов — один пульт для всей семьи.</p>
+        </div>
+        <button type="button" class="icon-close" id="closeProSheetBtn" aria-label="Close">×</button>
+      </div>
+
+      <!-- Step 1: Plan Selection -->
+      <div id="proPlanStep">
+        <div class="region-row" id="regionPills"></div>
+        <div class="plans-list" id="plansList"></div>
+        <div class="pro-perks" id="proPerks"></div>
+        <div class="active-pro-box hidden" id="activeProBox">
+          <div class="active-pro-text" id="activeProText">Pro активен</div>
+          <button type="button" class="btn-ghost-sm" id="resetFreeBtn">Сбросить в Free (демо)</button>
+        </div>
+        <button type="button" class="btn-gold-lg" id="continueToGateBtn">Продолжить</button>
+      </div>
+
+      <!-- Step 2: Parental Gate -->
+      <div id="proGateStep" class="hidden">
+        <div class="gate-card">
+          <div class="eyebrow" id="gateEyebrow">Проверка для взрослых</div>
+          <div class="gate-question" id="gateQuestion">18 + 24 = ?</div>
+          <div class="gate-options" id="gateOptions"></div>
+          <div class="gate-error hidden" id="gateError">Неверный ответ. Попробуйте новый пример.</div>
+        </div>
+        <div class="gate-footer">
+          <button type="button" class="btn-ghost-sm" id="gateBackBtn">← Назад к тарифам</button>
+          <button type="button" class="btn-ghost-sm" id="gateRefreshBtn">Другой пример</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/shared.js"></script>
+  <script src="/billing.js"></script>
+  <script src="/remote.js"></script>
+</body>
+</html>

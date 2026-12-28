@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#12151C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cozy Voxel Worlds TV</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="mode-menu">
+  <!-- Fullscreen Procedural Voxel Canvas -->
+  <canvas id="voxel-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle Warm Nightlight Dimming Overlay -->
+  <div id="nightlight-overlay" class="nightlight-overlay" aria-hidden="true"></div>
+
+  <!-- OLED Black Sleep Curtain -->
+  <div id="sleep-curtain" class="sleep-curtain is-hidden" aria-hidden="true">
+    <div id="sleep-curtain-label" class="sleep-curtain-label"></div>
+  </div>
+
+  <!-- Cozy Ambient Clock Widget (syncs with OLED Pixel Orbit) -->
+  <div id="cozy-clock" class="cozy-clock clock-card" aria-live="off">
+    <div class="clock-time-row">
+      <span id="clock-time" class="clock-time">21:00</span>
+      <span id="clock-period" class="clock-period"></span>
+    </div>
+    <div id="clock-meta" class="clock-meta">
+      <span id="clock-date"></span>
+      <span id="clock-world" class="clock-world"></span>
+    </div>
+  </div>
+
+  <!-- 15-Second Fullscreen Live Demo Floating Banner -->
+  <div id="demo-banner" class="demo-banner is-hidden" role="status" aria-live="polite">
+    <div class="demo-banner-dot"></div>
+    <span id="demo-banner-text" class="demo-banner-text">Живое демо PRO • 15с</span>
+    <button id="demo-unlock-btn" class="btn btn-gold btn-sm focusable" type="button" data-i18n="demoBannerUnlock">Открыть Pro</button>
+    <button id="demo-close-btn" class="btn btn-ghost btn-sm focusable" type="button" data-i18n="demoBannerClose">Закрыть</button>
+  </div>
+
+  <!-- Main 10-Foot TV Screen Overlay -->
+  <div id="main-menu" class="main-menu">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <img src="./icon.svg" alt="" class="brand-icon" width="44" height="44">
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title" data-i18n="appName">Cozy Voxel Worlds TV</h1>
+            <span id="plan-badge" class="plan-badge badge-free">FREE</span>
+          </div>
+          <div class="brand-subtitle" data-i18n="brandSubtitle">Уютные воксельные миры</div>
+        </div>
+      </div>
+
+      <div class="top-status-pills" aria-label="Status">
+        <span id="pill-time" class="status-pill">Ночь</span>
+        <span id="pill-sleep" class="status-pill status-pill-amber is-hidden">Сон 30 мин</span>
+        <span id="pill-audio" class="status-pill">Звук 70%</span>
+      </div>
+
+      <nav class="top-actions" aria-label="Primary actions">
+        <button id="btn-qr" class="btn btn-glass focusable" type="button" data-zone="topbar" data-i18n="btnQrRemote">QR Пульт</button>
+        <button id="btn-menu" class="btn btn-glass focusable" type="button" data-zone="topbar" data-i18n="btnMenu">Меню и коллекция</button>
+        <button id="btn-fullscreen" class="btn btn-glass focusable" type="button" data-zone="topbar" data-i18n="btnFullscreen">Полный экран</button>
+      </nav>
+    </header>
+
+    <!-- Bottom Dock: Hero 1×4 Grid + Quick Scenes Strip + Hint -->
+    <div class="main-dock">
+      <section id="hero-grid" class="hero-grid" aria-label="Featured Worlds"></section>
+
+      <div class="quick-strip-row">
+        <span class="quick-strip-label" data-i18n="quickScenesLabel">Быстрые сцены</span>
+        <div id="quick-scenes" class="quick-scenes" role="group" aria-label="Quick Scenes"></div>
+        <button id="btn-all-worlds" class="btn btn-outline-amber focusable" type="button" data-zone="quick" data-i18n="allWorldsBtn">Все 14 миров →</button>
+      </div>
+
+      <footer class="remote-hint-bar">
+        <span id="remote-hint-text" data-i18n="remoteHint">▲▼◀▶ Навигация  •  OK Выбрать  •  Назад Скрыть/Выход</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Minimal Hint shown when overlays are hidden -->
+  <div id="hidden-hint" class="hidden-hint is-hidden" data-i18n="remoteHintHidden">
+    Нажмите OK или ▲▼◀▶, чтобы открыть меню
+  </div>
+
+  <!-- Second Menu — Slide-Over Glass Drawer -->
+  <aside id="drawer-panel" class="drawer-panel is-hidden" aria-hidden="true" aria-label="Collection and settings">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="drawer-sheet">
+      <header class="drawer-header">
+        <h2 class="drawer-title" data-i18n="drawerTitle">Коллекция и настройки</h2>
+        <button id="drawer-close-btn" class="btn btn-ghost btn-sm focusable" type="button" data-zone="drawer-tabs" data-i18n="btnClose">Закрыть</button>
+      </header>
+
+      <div class="drawer-tabs" role="tablist">
+        <button class="drawer-tab is-active focusable" type="button" role="tab" data-tab="collection" data-zone="drawer-tabs" aria-selected="true" data-i18n="tabCollection">Коллекция (14)</button>
+        <button class="drawer-tab focusable" type="button" role="tab" data-tab="mixer" data-zone="drawer-tabs" aria-selected="false" data-i18n="tabMixer">Микшер звуков</button>
+        <button class="drawer-tab focusable" type="button" role="tab" data-tab="settings" data-zone="drawer-tabs" aria-selected="false" data-i18n="tabSettings">Настройки ТВ</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Tab 1: Collection (14 Worlds) + Sequencer -->
+        <section id="tab-collection" class="drawer-tab-panel is-active" role="tabpanel">
+          <div class="sequencer-bar">
+            <div class="sequencer-info">
+              <div class="sequencer-title-row">
+                <span class="setting-label" data-i18n="sequencerLabel">Авто-смена миров</span>
+                <span class="pro-tag-inline">PRO</span>
+              </div>
+              <span class="setting-desc" data-i18n="sequencerHint">Плавно чередует все 14 миров по кругу.</span>
+            </div>
+            <div id="sequencer-options" class="chip-group"></div>
+          </div>
+
+          <div id="collection-grid" class="collection-grid"></div>
+        </section>
+
+        <!-- Tab 2: 6-Channel WebAudio Sound Mixer -->
+        <section id="tab-mixer" class="drawer-tab-panel" role="tabpanel">
+          <div class="mixer-master-card">
+            <div class="mixer-row-head">
+              <span class="setting-label" data-i18n="mixerMaster">Общая громкость</span>
+              <span id="master-volume-val" class="slider-val">70%</span>
+            </div>
+            <div class="mixer-master-controls">
+              <button id="mixer-master-slider" class="tv-slider focusable" type="button" data-mixer="master" aria-label="Master Volume">
+                <span class="tv-slider-track"><span id="master-volume-fill" class="tv-slider-fill" style="width:70%"></span></span>
+              </button>
+              <button id="mixer-mute-btn" class="btn btn-glass btn-sm focusable" type="button" data-i18n="mixerMute">Выключить звук</button>
+            </div>
+          </div>
+
+          <div id="mixer-lock-banner" class="mixer-lock-banner is-hidden">
+            <div class="mixer-lock-copy">
+              <h3 class="mixer-lock-title" data-i18n="mixerLockTitle">Студийный микшер звуков — PRO</h3>
+              <p class="mixer-lock-desc" data-i18n="mixerLockDesc">Комбинируйте 6 синтезированных природных каналов.</p>
+            </div>
+            <div class="mixer-lock-actions">
+              <button id="mixer-demo-btn" class="btn btn-outline-amber btn-sm focusable" type="button" data-i18n="mixerDemoBtn">▶ 15-сек живое демо</button>
+              <button id="mixer-unlock-btn" class="btn btn-gold btn-sm focusable" type="button" data-i18n="mixerUnlockBtn">Открыть Pro</button>
+            </div>
+          </div>
+
+          <div id="mixer-channels" class="mixer-channels"></div>
+          <p class="drawer-sub-hint" data-i18n="mixerHint">◀▶ Регулировка громкости  •  OK Вкл/Выкл звук</p>
+        </section>
+
+        <!-- Tab 3: TV Settings -->
+        <section id="tab-settings" class="drawer-tab-panel" role="tabpanel">
+          <div class="settings-list">
+            <div class="setting-card">
+              <div class="setting-info">
+                <span class="setting-label" data-i18n="settingSleep">Таймер сна</span>
+                <span class="setting-desc" data-i18n="settingSleepHint">Плавное затухание звука и чёрный экран для защиты OLED.</span>
+              </div>
+              <div id="setting-sleep-options" class="chip-group"></div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-info">
+                <span class="setting-label" data-i18n="settingTime">Время суток</span>
+              </div>
+              <div id="setting-time-options" class="chip-group"></div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-info">
+                <span class="setting-label" data-i18n="settingClock">Виджет часов</span>
+              </div>
+              <div class="chip-group">
+                <button class="chip focusable" type="button" data-clock-mode="off" data-i18n="clock_off">Выкл</button>
+                <button class="chip focusable" type="button" data-clock-mode="minimal" data-i18n="clock_minimal">Мини</button>
+                <button class="chip focusable" type="button" data-clock-mode="card" data-i18n="clock_card">Карточка</button>
+              </div>
+            </div>
+
+            <div class="setting-card setting-card-row">
+              <span class="setting-label" data-i18n="settingClockFormat">Формат времени</span>
+              <div class="chip-group">
+                <button class="chip focusable" type="button" data-clock-24h="true" data-i18n="clock24hOn">24 часа</button>
+                <button class="chip focusable" type="button" data-clock-24h="false" data-i18n="clock24hOff">12 часов</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="mixer-row-head">
+                <span class="setting-label" data-i18n="settingBrightness">Ночник (яркость)</span>
+                <span id="brightness-val" class="slider-val">92%</span>
+              </div>
+              <button id="brightness-slider" class="tv-slider focusable" type="button" aria-label="Nightlight Brightness">
+                <span class="tv-slider-track"><span id="brightness-fill" class="tv-slider-fill" style="width:92%"></span></span>
+              </button>
+            </div>
+
+            <div class="setting-card setting-card-row">
+              <span class="setting-label" data-i18n="settingOledOrbit">Сдвиг OLED</span>
+              <div class="chip-group">
+                <button class="chip focusable" type="button" data-oled-orbit="true" data-i18n="toggleOn">Вкл</button>
+                <button class="chip focusable" type="button" data-oled-orbit="false" data-i18n="toggleOff">Выкл</button>
+              </div>
+            </div>
+
+            <div class="setting-card setting-card-row">
+              <span class="setting-label" data-i18n="settingLanguage">Язык интерфейса</span>
+              <div class="chip-group">
+                <button class="chip focusable" type="button" data-lang="ru">Русский</button>
+                <button class="chip focusable" type="button" data-lang="en">English</button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <span class="setting-label" data-i18n="settingRegion">Регион цен</span>
+              <div class="chip-group">
+                <button class="chip focusable" type="button" data-region="cis" data-i18n="region_cis">СНГ ($4.99)</button>
+                <button class="chip focusable" type="button" data-region="us" data-i18n="region_us">США ($5.99)</button>
+                <button class="chip focusable" type="button" data-region="eu" data-i18n="region_eu">Европа (€5.99)</button>
+                <button class="chip focusable" type="button" data-region="plus" data-i18n="region_plus">Tier-1+ ($6.99)</button>
+              </div>
+            </div>
+
+            <div class="setting-card setting-pro-card">
+              <div class="setting-info">
+                <span class="setting-label setting-pro-title" data-i18n="settingProCardTitle">Cozy Voxel Pro</span>
+                <span id="setting-pro-desc" class="setting-desc" data-i18n="settingProCardFree">Откройте все 14 миров, микшер и ротацию сцен.</span>
+              </div>
+              <button id="settings-pro-btn" class="btn btn-gold focusable" type="button" data-i18n="btnManagePro">Открыть Pro / Восстановить</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Pro Upgrade Modal -->
+  <div id="pro-modal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+    <div class="modal-card modal-card-pro">
+      <button id="pro-close-btn" class="modal-close-btn btn btn-ghost btn-sm focusable" type="button" data-i18n="btnClose">Закрыть</button>
+
+      <div class="pro-modal-header">
+        <span class="pro-crest">PRO</span>
+        <div>
+          <h2 id="pro-modal-title" class="modal-title" data-i18n="proTitle">Cozy Voxel Worlds Pro</h2>
+          <p class="modal-subtitle" data-i18n="proSubtitle">Спокойные воксельные миры без рекламы и подписок-ловушек.</p>
+        </div>
+      </div>
+
+      <table class="pro-compare-table">
+        <thead>
+          <tr>
+            <th data-i18n="proCompareFeature">Возможность</th>
+            <th data-i18n="proCompareFree">Free</th>
+            <th class="col-pro" data-i18n="proComparePro">Pro</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-i18n="proRowWorlds">Воксельные миры</td>
+            <td data-i18n="proRowWorldsFree">3 мира</td>
+            <td class="col-pro" data-i18n="proRowWorldsPro">Все 14 миров</td>
+          </tr>
+          <tr>
+            <td data-i18n="proRowMixer">Микшер 6 звуков</td>
+            <td data-i18n="proRowMixerFree">Авто-пресеты</td>
+            <td class="col-pro" data-i18n="proRowMixerPro">Полный контроль</td>
+          </tr>
+          <tr>
+            <td data-i18n="proRowTime">Время суток</td>
+            <td data-i18n="proRowTimeFree">Вручную</td>
+            <td class="col-pro" data-i18n="proRowTimePro">Авто по часам</td>
+          </tr>
+          <tr>
+            <td data-i18n="proRowSeq">Авто-смена миров</td>
+            <td data-i18n="proRowSeqFree">—</td>
+            <td class="col-pro" data-i18n="proRowSeqPro">3 / 5 / 10 / 15 мин</td>
+          </tr>
+          <tr>
+            <td data-i18n="proRowAds">Реклама и трекинг</td>
+            <td data-i18n="proRowAdsFree">Нет</td>
+            <td class="col-pro" data-i18n="proRowAdsPro">Нет</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div id="pro-plans-grid" class="pro-plans-grid"></div>
+
+      <div class="pro-modal-footer">
+        <button id="pro-demo-btn" class="btn btn-outline-amber focusable" type="button" data-i18n="proLiveDemoBtn">▶ 15-сек живое демо</button>
+        <button id="pro-restore-btn" class="btn btn-glass focusable" type="button" data-i18n="btnRestore">Восстановить покупки</button>
+        <div class="pro-legal-links">
+          <a href="./privacy.html" target="_blank" rel="noopener" class="legal-link focusable" data-i18n="proPrivacyLink">Конфиденциальность</a>
+          <span>•</span>
+          <a href="./terms.html" target="_blank" rel="noopener" class="legal-link focusable" data-i18n="proTermsLink">Условия использования</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parental Gate Modal -->
+  <div id="parental-gate-modal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="parental-title">
+    <div class="modal-card modal-card-narrow">
+      <h2 id="parental-title" class="modal-title" data-i18n="parentalTitle">Проверка для взрослых</h2>
+      <p class="modal-subtitle" data-i18n="parentalDesc">Решите простой пример, чтобы перейти к подтверждению покупки Pro.</p>
+      <div id="parental-question" class="parental-question">24 + 17 = ?</div>
+      <div id="parental-options" class="parental-options"></div>
+      <div id="parental-error" class="parental-error is-hidden" data-i18n="parentalError">Неверный ответ. Попробуйте новый пример.</div>
+      <button id="parental-cancel-btn" class="btn btn-ghost focusable" type="button" data-i18n="parentalCancel">Отмена</button>
+    </div>
+  </div>
+
+  <!-- QR Web Remote Modal -->
+  <div id="qr-modal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-card modal-card-qr">
+      <button id="qr-close-btn" class="modal-close-btn btn btn-ghost btn-sm focusable" type="button" data-i18n="btnClose">Закрыть</button>
+      <div class="qr-layout">
+        <div class="qr-frame-wrap">
+          <div id="qr-svg-container" class="qr-svg-container" aria-label="QR Code"></div>
+          <div class="qr-url-box">
+            <span class="qr-url-label" data-i18n="qrUrlLabel">Адрес пульта:</span>
+            <code id="qr-url-text" class="qr-url-text">http://localhost:3838/remote.html</code>
+          </div>
+        </div>
+        <div class="qr-info-col">
+          <h2 id="qr-modal-title" class="modal-title" data-i18n="qrTitle">Управление со смартфона</h2>
+          <p class="modal-subtitle" data-i18n="qrSubtitle">Удобный веб-пульт без установки приложений — работает в вашей Wi-Fi сети.</p>
+          <ul class="qr-steps">
+            <li data-i18n="qrStep1">1. Подключите смартфон к той же сети Wi-Fi, что и телевизор.</li>
+            <li data-i18n="qrStep2">2. Наведите камеру телефона на QR-код или откройте адрес ниже.</li>
+            <li data-i18n="qrStep3">3. Мгновенно переключайте миры, микшер звуков и таймер сна.</li>
+          </ul>
+          <p id="qr-offline-note" class="qr-offline-note is-hidden" data-i18n="qrOfflineNote"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Floating Toast -->
+  <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+
+  <!-- Scripts in strict dependency order -->
+  <script src="./shared.js"></script>
+  <script src="./billing.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./qr.js"></script>
+  <script src="./voxel-engine.js"></script>
+  <script src="./audio-engine.js"></script>
+  <script src="./tv.js"></script>
+</body>
+</html>

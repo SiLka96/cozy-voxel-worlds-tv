@@ -1,0 +1,18 @@
+{
+  "name": "cozy-voxel-worlds-tv",
+  "version": "1.0.0",
+  "description": "Cozy Voxel Worlds TV — Procedural living isometric voxel & pixel dioramas for Smart TV with generative WebAudio ambience, clock, OLED protection, and Wi-Fi QR phone remote.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "assets": "python scripts/generate-store-assets.py",
+    "package:platforms": "node scripts/package-platforms.js",
+    "package:releases": "python scripts/build-all-releases.py",
+    "build": "npm run assets && npm run package:platforms && npm run package:releases",
+    "test": "node tests/verify-all.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

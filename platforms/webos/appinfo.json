@@ -1,0 +1,17 @@
+{
+  "id": "com.cozyvoxel.worlds",
+  "version": "1.0.0",
+  "vendor": "Cozy Voxel Studio",
+  "type": "web",
+  "main": "index.html",
+  "title": "Cozy Voxel Worlds TV",
+  "appDescription": "Relaxing 100% original cozy voxel ambient worlds with procedural soundscapes for LG webOS Smart TV.",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "bgColor": "#0e0b1a",
+  "iconColor": "#f59e0b",
+  "supportsAudioGuidance": false,
+  "requiredMemory": 256
+}

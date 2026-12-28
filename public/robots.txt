@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://silka96.github.io/cozy-voxel-worlds-tv/sitemap.xml

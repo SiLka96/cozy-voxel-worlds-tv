@@ -1,0 +1,32 @@
+{
+  "name": "Cozy Voxel Worlds TV",
+  "short_name": "Cozy Voxel",
+  "description": "Calm 10-foot living-room ambient voxel worlds with synthesized nature audio, sleep timer, OLED protection, and Wi-Fi QR remote.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#12151C",
+  "theme_color": "#12151C",
+  "categories": ["lifestyle", "entertainment", "relaxation"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

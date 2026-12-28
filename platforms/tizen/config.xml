@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://cozyvoxel.tv/worlds"
+        version="1.0.0"
+        viewmodes="maximized">
+    <tizen:application id="CozyVoxel0.CozyVoxelWorldsTV"
+                       package="CozyVoxel0"
+                       required_version="5.0" />
+    <content src="index.html" />
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920" />
+    <icon src="icon.png" />
+    <name>Cozy Voxel Worlds TV</name>
+    <description>Relaxing 100% original cozy voxel ambient worlds with procedural soundscapes for Smart TV.</description>
+    <author href="https://cozyvoxel.tv" email="support@cozyvoxel.tv">Cozy Voxel Studio</author>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice" />
+    <tizen:privilege name="http://tizen.org/privilege/power" />
+    <tizen:privilege name="http://tizen.org/privilege/tv.audio" />
+    <tizen:privilege name="http://tizen.org/privilege/internet" />
+    <tizen:profile name="tv-samsung" />
+    <tizen:setting screen-orientation="landscape"
+                   context-menu="disable"
+                   background-support="disable"
+                   encryption="disable"
+                   install-location="auto"
+                   hwkey-event="enable" />
+    <tizen:metadata key="http://samsung.com/tv/metadata/prelaunch.support" value="true" />
+</widget>

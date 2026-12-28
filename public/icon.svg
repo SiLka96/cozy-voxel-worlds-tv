@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Cozy Voxel Worlds TV">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1322"/>
+      <stop offset="58%" stop-color="#1E2844"/>
+      <stop offset="100%" stop-color="#3A2D46"/>
+    </linearGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="44%" r="44%">
+      <stop offset="0%" stop-color="#FFD480" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#E0A958" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#E0A958" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+  <circle cx="256" cy="224" r="196" fill="url(#lanternGlow)"/>
+  <!-- Floating voxel rock underside -->
+  <polygon points="256,312 372,254 372,286 256,348" fill="#3B4254"/>
+  <polygon points="256,312 140,254 140,286 256,348" fill="#515A70"/>
+  <polygon points="256,348 318,315 256,396 194,315" fill="#313746"/>
+  <!-- Grass top terrace -->
+  <polygon points="256,196 382,259 256,322 130,259" fill="#5F9E68"/>
+  <polygon points="256,322 382,259 382,282 256,345" fill="#46724E"/>
+  <polygon points="256,322 130,259 130,282 256,345" fill="#6B8E5E"/>
+  <!-- Mini cozy cabin -->
+  <polygon points="200,192 250,167 250,218 200,243" fill="#B2845A"/>
+  <polygon points="156,170 200,192 200,243 156,221" fill="#8C6444"/>
+  <polygon points="200,128 260,158 200,188 140,158" fill="#A65442"/>
+  <polygon points="200,188 260,158 260,174 200,204" fill="#7D3B2E"/>
+  <polygon points="214,200 236,189 236,214 214,225" fill="#FFD37A"/>
+  <!-- Amber hero lantern -->
+  <rect x="292" y="198" width="10" height="58" fill="#4B3E36"/>
+  <polygon points="297,158 320,170 297,182 274,170" fill="#FFE6A8"/>
+  <polygon points="297,182 320,170 320,198 297,210" fill="#E0A958"/>
+  <polygon points="297,182 274,170 274,198 297,210" fill="#F4C77B"/>
+  <polygon points="297,146 324,160 297,174 270,160" fill="#3B3534"/>
+  <!-- Subtle brushed gold border -->
+  <rect x="8" y="8" width="496" height="496" rx="90" fill="none" stroke="#E0A958" stroke-opacity="0.55" stroke-width="5"/>
+</svg>
