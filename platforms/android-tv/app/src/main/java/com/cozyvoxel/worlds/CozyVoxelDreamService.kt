@@ -1,7 +1,7 @@
 package com.cozyvoxel.worlds
 
 import android.annotation.SuppressLint
-import android.service.dream.DreamService
+import android.service.dreams.DreamService
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
