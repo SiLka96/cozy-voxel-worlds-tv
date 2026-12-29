@@ -78,46 +78,92 @@ def _ar_entry(name: str, data: bytes, mtime: int = BUILD_TIME) -> bytes:
     return header + payload
 
 
+def _make_tar_gz(entries: list[tuple[str, bytes | None, int]]) -> bytes:
+    """Create a GNU-format gzipped tar archive matching official ares-package v2."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz", format=tarfile.GNU_FORMAT) as tar:
+        for arcname, data, mode in entries:
+            info = tarfile.TarInfo(name=arcname)
+            info.mtime = BUILD_TIME
+            info.mode = mode
+            info.uid = 0
+            info.gid = 0
+            info.uname = "root"
+            info.gname = "root"
+            if data is None:
+                info.type = tarfile.DIRTYPE
+                info.size = 0
+                tar.addfile(info)
+            else:
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
 def build_webos_ipk() -> Path:
+    import json
+
     out_path = RELEASES_DIR / f"{APP_ID}_{VERSION}_all.ipk"
     webos_dir = DIST_DIR / "webos"
 
     debian_binary = b"2.0\n"
 
-    # Build control.tar.gz
+    app_files: dict[str, bytes] = {}
+    for item in sorted(webos_dir.rglob("*")):
+        if item.is_file():
+            rel = item.relative_to(webos_dir).as_posix()
+            app_files[rel] = item.read_bytes()
+
+    pkginfo_bytes = (
+        json.dumps({"id": APP_ID, "version": VERSION, "app": APP_ID}, indent=2) + "\n"
+    ).encode("utf-8")
+
+    installed_size = sum(len(v) for v in app_files.values()) + len(pkginfo_bytes)
+
+    # Build control.tar.gz (no leading ./)
     control_content = (
         f"Package: {APP_ID}\n"
         f"Version: {VERSION}\n"
         f"Section: misc\n"
         f"Priority: optional\n"
         f"Architecture: all\n"
-        f"Maintainer: Cozy Voxel Studio <support@cozyvoxel.tv>\n"
-        f"Description: Relaxing 100% original cozy voxel ambient worlds for Smart TV.\n"
+        f"Installed-Size: {installed_size}\n"
+        f"Maintainer: N/A <nobody@example.com>\n"
+        f"Description: This is a webOS application.\n"
+        f"webOS-Package-Format-Version: 2\n"
+        f"webOS-Packager-Version: x.y.x\n"
     ).encode("utf-8")
 
-    control_buf = io.BytesIO()
-    with tarfile.open(fileobj=control_buf, mode="w:gz") as tar:
-        info = tarfile.TarInfo(name="./control")
-        info.size = len(control_content)
-        info.mtime = BUILD_TIME
-        info.mode = 0o644
-        tar.addfile(info, io.BytesIO(control_content))
-    control_tgz = control_buf.getvalue()
+    control_tgz = _make_tar_gz([("control", control_content, 0o644)])
 
-    # Build data.tar.gz containing ./usr/palm/applications/com.cozyvoxel.worlds/...
-    data_buf = io.BytesIO()
-    app_prefix = f"./usr/palm/applications/{APP_ID}"
-    with tarfile.open(fileobj=data_buf, mode="w:gz") as tar:
-        for item in sorted(webos_dir.rglob("*")):
-            if item.is_file():
-                rel = item.relative_to(webos_dir).as_posix()
-                data = item.read_bytes()
-                info = tarfile.TarInfo(name=f"{app_prefix}/{rel}")
-                info.size = len(data)
-                info.mtime = BUILD_TIME
-                info.mode = 0o644
-                tar.addfile(info, io.BytesIO(data))
-    data_tgz = data_buf.getvalue()
+    # Build data.tar.gz containing usr/palm/applications/... and usr/palm/packages/... (no leading ./)
+    app_base = f"usr/palm/applications/{APP_ID}"
+    pkg_base = f"usr/palm/packages/{APP_ID}"
+    nested_dirs: set[str] = set()
+    for rel in app_files.keys():
+        parts = rel.split("/")[:-1]
+        cur = app_base
+        for part in parts:
+            cur = f"{cur}/{part}"
+            nested_dirs.add(cur)
+
+    data_entries: list[tuple[str, bytes | None, int]] = [
+        ("usr", None, 0o755),
+        ("usr/palm", None, 0o755),
+        ("usr/palm/applications", None, 0o755),
+        (app_base, None, 0o755),
+    ]
+    for d in sorted(nested_dirs):
+        data_entries.append((d, None, 0o755))
+    data_entries.extend([
+        ("usr/palm/packages", None, 0o755),
+        (pkg_base, None, 0o755),
+    ])
+    for rel in sorted(app_files.keys()):
+        data_entries.append((f"{app_base}/{rel}", app_files[rel], 0o644))
+    data_entries.append((f"{pkg_base}/packageinfo.json", pkginfo_bytes, 0o644))
+
+    data_tgz = _make_tar_gz(data_entries)
 
     # Write valid Debian ar archive
     with out_path.open("wb") as f:
