@@ -30,19 +30,15 @@
       <nav class="nav-links" aria-label="Primary navigation">
         <a class="nav-link" href="./about.html">
           <span data-i18n="en">Overview</span>
-          <span data-i18n="ru">Обзор</span>
         </a>
         <a class="nav-link" href="./about.html#worlds">
           <span data-i18n="en">14 Worlds</span>
-          <span data-i18n="ru">14 миров</span>
         </a>
         <a class="nav-link" href="./about.html#downloads">
           <span data-i18n="en">Downloads</span>
-          <span data-i18n="ru">Скачать</span>
         </a>
         <a class="nav-link active" href="./install.html">
           <span data-i18n="en">Install Guide</span>
-          <span data-i18n="ru">Установка</span>
         </a>
       </nav>
       <div class="nav-actions">
@@ -52,7 +48,6 @@
         </div>
         <a class="btn btn-primary btn-sm" href="./index.html">
           <span data-i18n="en">Launch TV</span>
-          <span data-i18n="ru">Запустить ТВ</span>
         </a>
       </div>
     </div>
@@ -67,11 +62,9 @@
         </div>
         <h1>
           <span data-i18n="en">Step-by-Step <span class="accent">Installation Guide</span></span>
-          <span data-i18n="ru">Пошаговая <span class="accent">инструкция по установке</span></span>
         </h1>
         <p class="lead">
           <span data-i18n="en">Install Cozy Voxel Worlds TV on Fire TV, Android TV / Google TV, Samsung Tizen, LG webOS, Roku OS, or Apple tvOS using official GitHub Release v1.0.0 packages.</span>
-          <span data-i18n="ru">Установите Cozy Voxel Worlds TV на Fire TV, Android TV / Google TV, Samsung Tizen, LG webOS, Roku OS или Apple tvOS из официального релиза v1.0.0 на GitHub.</span>
         </p>
 
         <nav class="toc-bar" aria-label="Platforms">
@@ -99,26 +92,23 @@
 
         <ol class="steps">
           <li>
-            <strong><span data-i18n="en">Enable Developer Options:</span><span data-i18n="ru">Включите режим разработчика:</span></strong>
+            <strong><span data-i18n="en">Enable Developer Options:</span></strong>
             <span data-i18n="en">Open <code>Settings → My Fire TV → About</code>, select your Fire TV device name and press <strong>Select</strong> 7 times.</span>
-            <span data-i18n="ru">Откройте <code>Настройки → Мой Fire TV → О устройстве</code>, выберите название устройства и нажмите <strong>OK</strong> 7 раз.</span>
           </li>
           <li>
-            <strong><span data-i18n="en">Allow Unknown Apps / ADB Debugging:</span><span data-i18n="ru">Разрешите установку и отладку:</span></strong>
+            <strong><span data-i18n="en">Allow Unknown Apps / ADB Debugging:</span></strong>
             <span data-i18n="en">Go to <code>Settings → My Fire TV → Developer Options</code> and turn on <strong>ADB Debugging</strong> and <strong>Install unknown apps</strong> for your downloader app.</span>
-            <span data-i18n="ru">Перейдите в <code>Настройки → Мой Fire TV → Для разработчиков</code> и включите <strong>ADB Debugging</strong> и установку неизвестных приложений.</span>
           </li>
           <li>
-            <strong><span data-i18n="en">Install directly via URL or ADB:</span><span data-i18n="ru">Установите по ссылке или через ADB:</span></strong>
+            <strong><span data-i18n="en">Install directly via URL or ADB:</span></strong>
             <span data-i18n="en">Paste the release APK URL below into your downloader app, or sideload from a computer on the same Wi-Fi network.</span>
-            <span data-i18n="ru">Вставьте ссылку на APK ниже в загрузчик на ТВ или установите по локальной сети через ADB.</span>
           </li>
         </ol>
 
         <div class="code-block">
           <div class="code-header">
             <span>Direct Release APK URL</span>
-            <button type="button" class="copy-btn" data-copy-target="cmd-fire-url" data-label-en="Copy URL" data-label-ru="Копировать URL">Copy URL</button>
+            <button type="button" class="copy-btn" data-copy-target="cmd-fire-url" data-label-en="Copy URL">Copy URL</button>
           </div>
           <pre id="cmd-fire-url">https://github.com/SiLka96/cozy-voxel-worlds-tv/releases/download/v1.0.0/CozyVoxelWorlds-tv-release-v1.0.0.apk</pre>
         </div>
@@ -126,7 +116,7 @@
         <div class="code-block">
           <div class="code-header">
             <span>ADB Sideload (macOS / Linux / Windows)</span>
-            <button type="button" class="copy-btn" data-copy-target="cmd-fire-adb" data-label-en="Copy" data-label-ru="Копировать">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="cmd-fire-adb" data-label-en="Copy">Copy</button>
           </div>
           <pre id="cmd-fire-adb">adb connect &lt;FIRE_TV_IP&gt;:5555
 adb install -r CozyVoxelWorlds-tv-release-v1.0.0.apk</pre>
@@ -145,26 +135,23 @@ adb install -r CozyVoxelWorlds-tv-release-v1.0.0.apk</pre>
 
         <ol class="steps">
           <li>
-            <strong><span data-i18n="en">Enable Developer Mode:</span><span data-i18n="ru">Включите режим разработчика:</span></strong>
+            <strong><span data-i18n="en">Enable Developer Mode:</span></strong>
             <span data-i18n="en">Go to <code>Settings → System → About → Android TV OS Build</code> and click it 7 times.</span>
-            <span data-i18n="ru">Откройте <code>Настройки → Система → Об устройстве → Сборка ОС</code> и нажмите 7 раз.</span>
           </li>
           <li>
-            <strong><span data-i18n="en">Install the APK:</span><span data-i18n="ru">Установите APK:</span></strong>
+            <strong><span data-i18n="en">Install the APK:</span></strong>
             <span data-i18n="en">Enable <strong>USB / Wireless Debugging</strong> and run the ADB command below (or open the APK with a TV file manager).</span>
-            <span data-i18n="ru">Включите отладку по сети и выполните команду ADB ниже (или откройте APK через файловый менеджер на ТВ).</span>
           </li>
           <li>
-            <strong><span data-i18n="en">Set as System Screensaver (DreamService):</span><span data-i18n="ru">Выберите системным скринсейвером (DreamService):</span></strong>
+            <strong><span data-i18n="en">Set as System Screensaver (DreamService):</span></strong>
             <span data-i18n="en">Open <code>Settings → System → Ambient Mode / Screen saver</code> and select <strong>Cozy Voxel Worlds TV</strong>. On devices that hide third-party screen savers in the UI, set it via ADB below.</span>
-            <span data-i18n="ru">Откройте <code>Настройки → Система → Заставка</code> и выберите <strong>Cozy Voxel Worlds TV</strong>. Если ТВ скрывает сторонние заставки в меню, активируйте через ADB:</span>
           </li>
         </ol>
 
         <div class="code-block">
           <div class="code-header">
             <span>ADB Install &amp; Activate DreamService</span>
-            <button type="button" class="copy-btn" data-copy-target="cmd-atv-dream" data-label-en="Copy" data-label-ru="Копировать">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="cmd-atv-dream" data-label-en="Copy">Copy</button>
           </div>
           <pre id="cmd-atv-dream">adb connect &lt;ANDROID_TV_IP&gt;:5555
 adb install -r CozyVoxelWorlds-tv-release-v1.0.0.apk
@@ -175,7 +162,6 @@ adb shell settings put secure screensaver_enabled 1</pre>
         <div class="callout">
           <strong>Tip:</strong>
           <span data-i18n="en">To preview the screensaver immediately over ADB, run <code>adb shell am start -n com.android.systemui/.Somnambulator</code>.</span>
-          <span data-i18n="ru">Чтобы сразу проверить заставку через ADB, выполните <code>adb shell am start -n com.android.systemui/.Somnambulator</code>.</span>
         </div>
       </section>
 
@@ -191,20 +177,19 @@ adb shell settings put secure screensaver_enabled 1</pre>
 
         <p>
           <span data-i18n="en">Track official GitHub Releases automatically on Android TV with Obtainium. It matches <code>CozyVoxelWorlds-tv-release-.*\.apk</code> directly from <code>SiLka96/cozy-voxel-worlds-tv</code>.</span>
-          <span data-i18n="ru">Автоматически отслеживайте релизы на GitHub с помощью Obtainium. Конфиг сопоставляет <code>CozyVoxelWorlds-tv-release-.*\.apk</code> из репозитория <code>SiLka96/cozy-voxel-worlds-tv</code>.</span>
         </p>
 
         <div class="code-block">
           <div class="code-header">
             <span>Obtainium Import URL</span>
-            <button type="button" class="copy-btn" data-copy-target="cmd-obtainium" data-label-en="Copy URL" data-label-ru="Копировать URL">Copy URL</button>
+            <button type="button" class="copy-btn" data-copy-target="cmd-obtainium" data-label-en="Copy URL">Copy URL</button>
           </div>
           <pre id="cmd-obtainium">https://silka96.github.io/cozy-voxel-worlds-tv/obtainium.json</pre>
         </div>
 
         <ol class="steps">
-          <li><span data-i18n="en">Open Obtainium → <strong>Import/Export</strong> → <strong>Obtainium Import</strong> and select the downloaded <code>obtainium.json</code> file.</span><span data-i18n="ru">Откройте Obtainium → <strong>Импорт/Экспорт</strong> → <strong>Импорт Obtainium</strong> и выберите скачанный файл <code>obtainium.json</code>.</span></li>
-          <li><span data-i18n="en">Tap <strong>Install</strong> — future releases will notify and update cleanly without any store account.</span><span data-i18n="ru">Нажмите <strong>Установить</strong> — будущие обновления будут приходить автоматически без аккаунта магазина.</span></li>
+          <li><span data-i18n="en">Open Obtainium → <strong>Import/Export</strong> → <strong>Obtainium Import</strong> and select the downloaded <code>obtainium.json</code> file.</span></li>
+          <li><span data-i18n="en">Tap <strong>Install</strong> — future releases will notify and update cleanly without any store account.</span></li>
         </ol>
       </section>
 
@@ -219,14 +204,14 @@ adb shell settings put secure screensaver_enabled 1</pre>
         </div>
 
         <ol class="steps">
-          <li><span data-i18n="en">Open <strong>Apps</strong> on your Samsung TV, press <strong>1 → 2 → 3 → 4 → 5</strong> on the remote, turn <strong>Developer Mode ON</strong>, enter your PC’s local IP address, and reboot the TV.</span><span data-i18n="ru">Откройте <strong>Apps</strong> на ТВ Samsung, введите <strong>1 → 2 → 3 → 4 → 5</strong> с пульта, включите <strong>Developer Mode</strong>, укажите IP вашего ПК и перезагрузите ТВ.</span></li>
-          <li><span data-i18n="en">Download <code>CozyVoxelWorlds-tizen-v1.0.0.wgt</code> and connect using Tizen Studio’s <code>sdb</code> &amp; <code>tizen</code> CLI tools:</span><span data-i18n="ru">Скачайте <code>CozyVoxelWorlds-tizen-v1.0.0.wgt</code> и выполните установку через CLI Tizen Studio:</span></li>
+          <li><span data-i18n="en">Open <strong>Apps</strong> on your Samsung TV, press <strong>1 → 2 → 3 → 4 → 5</strong> on the remote, turn <strong>Developer Mode ON</strong>, enter your PC’s local IP address, and reboot the TV.</span></li>
+          <li><span data-i18n="en">Download <code>CozyVoxelWorlds-tizen-v1.0.0.wgt</code> and connect using Tizen Studio’s <code>sdb</code> &amp; <code>tizen</code> CLI tools:</span></li>
         </ol>
 
         <div class="code-block">
           <div class="code-header">
             <span>Tizen Sideload Commands</span>
-            <button type="button" class="copy-btn" data-copy-target="cmd-tizen" data-label-en="Copy" data-label-ru="Копировать">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="cmd-tizen" data-label-en="Copy">Copy</button>
           </div>
           <pre id="cmd-tizen">sdb connect &lt;SAMSUNG_TV_IP&gt;:26101
 sdb devices
@@ -236,7 +221,6 @@ tizen install -n CozyVoxelWorlds-tizen-v1.0.0.wgt -t &lt;DEVICE_TARGET&gt;</pre>
         <div class="callout">
           <strong>Note:</strong>
           <span data-i18n="en">If your TV requires a personal distributor certificate, re-sign the package in Tizen Studio Certificate Manager before running <code>tizen install</code>.</span>
-          <span data-i18n="ru">Если телевизор требует личный сертификат разработчика, переподпишите <code>.wgt</code> в Tizen Studio Certificate Manager перед установкой.</span>
         </div>
       </section>
 
@@ -251,14 +235,14 @@ tizen install -n CozyVoxelWorlds-tizen-v1.0.0.wgt -t &lt;DEVICE_TARGET&gt;</pre>
         </div>
 
         <ol class="steps">
-          <li><span data-i18n="en">Install the official <strong>Developer Mode</strong> app from LG Content Store on your TV, sign in, enable <strong>Dev Mode Status</strong>, and enable <strong>Key Server</strong>.</span><span data-i18n="ru">Установите приложение <strong>Developer Mode</strong> из LG Content Store, войдите, включите <strong>Dev Mode Status</strong> и <strong>Key Server</strong>.</span></li>
-          <li><span data-i18n="en">Register your TV with webOS CLI (<code>ares-setup-device</code>), fetch the key, and install the <code>.ipk</code> package:</span><span data-i18n="ru">Добавьте ТВ в webOS CLI (<code>ares-setup-device</code>), получите ключ и установите пакет <code>.ipk</code>:</span></li>
+          <li><span data-i18n="en">Install the official <strong>Developer Mode</strong> app from LG Content Store on your TV, sign in, enable <strong>Dev Mode Status</strong>, and enable <strong>Key Server</strong>.</span></li>
+          <li><span data-i18n="en">Register your TV with webOS CLI (<code>ares-setup-device</code>), fetch the key, and install the <code>.ipk</code> package:</span></li>
         </ol>
 
         <div class="code-block">
           <div class="code-header">
             <span>LG webOS CLI Commands</span>
-            <button type="button" class="copy-btn" data-copy-target="cmd-webos" data-label-en="Copy" data-label-ru="Копировать">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="cmd-webos" data-label-en="Copy">Copy</button>
           </div>
           <pre id="cmd-webos">ares-setup-device
 ares-novacom --device mylgtv --getkey
@@ -278,10 +262,10 @@ ares-launch --device mylgtv com.cozyvoxel.worlds</pre>
         </div>
 
         <ol class="steps">
-          <li><span data-i18n="en">On your Roku remote, press: <strong>Home ×3, Up ×2, Right, Left, Right, Left, Right</strong> to open Developer Settings.</span><span data-i18n="ru">На пульте Roku нажмите: <strong>Home ×3, Up ×2, Right, Left, Right, Left, Right</strong>, чтобы открыть меню разработчика.</span></li>
-          <li><span data-i18n="en">Enable Installer, set a developer password, and reboot your Roku device.</span><span data-i18n="ru">Включите Installer, задайте пароль разработчика и перезагрузите устройство.</span></li>
-          <li><span data-i18n="en">Open <code>http://&lt;ROKU_IP&gt;/</code> in your browser, log in with username <code>rokudev</code> and your password, upload <code>CozyVoxelWorlds-roku-v1.0.0.zip</code>, and click <strong>Install</strong>.</span><span data-i18n="ru">Откройте <code>http://&lt;ROKU_IP&gt;/</code> в браузере, войдите с логином <code>rokudev</code> и паролем, загрузите <code>CozyVoxelWorlds-roku-v1.0.0.zip</code> и нажмите <strong>Install</strong>.</span></li>
-          <li><span data-i18n="en">To enable the screensaver, go to <code>Settings → Theme → Screensavers</code> on Roku and select <strong>Cozy Voxel Worlds TV</strong>.</span><span data-i18n="ru">Чтобы включить заставку, откройте <code>Настройки → Тема → Заставки</code> на Roku и выберите <strong>Cozy Voxel Worlds TV</strong>.</span></li>
+          <li><span data-i18n="en">On your Roku remote, press: <strong>Home ×3, Up ×2, Right, Left, Right, Left, Right</strong> to open Developer Settings.</span></li>
+          <li><span data-i18n="en">Enable Installer, set a developer password, and reboot your Roku device.</span></li>
+          <li><span data-i18n="en">Open <code>http://&lt;ROKU_IP&gt;/</code> in your browser, log in with username <code>rokudev</code> and your password, upload <code>CozyVoxelWorlds-roku-v1.0.0.zip</code>, and click <strong>Install</strong>.</span></li>
+          <li><span data-i18n="en">To enable the screensaver, go to <code>Settings → Theme → Screensavers</code> on Roku and select <strong>Cozy Voxel Worlds TV</strong>.</span></li>
         </ol>
       </section>
 
@@ -296,14 +280,14 @@ ares-launch --device mylgtv com.cozyvoxel.worlds</pre>
         </div>
 
         <ol class="steps">
-          <li><span data-i18n="en">Unzip <code>CozyVoxelWorlds-tvos-v1.0.0.zip</code> on a Mac with Xcode 15+ and <code>xcodegen</code> installed.</span><span data-i18n="ru">Распакуйте <code>CozyVoxelWorlds-tvos-v1.0.0.zip</code> на Mac с установленным Xcode 15+ и <code>xcodegen</code>.</span></li>
-          <li><span data-i18n="en">Generate the Xcode project, open it, assign your Apple Developer Signing Team, and run on your Apple TV (paired via Xcode → Devices and Simulators).</span><span data-i18n="ru">Сгенерируйте проект Xcode, укажите вашу команду подписи Apple Developer и запустите на Apple TV.</span></li>
+          <li><span data-i18n="en">Unzip <code>CozyVoxelWorlds-tvos-v1.0.0.zip</code> on a Mac with Xcode 15+ and <code>xcodegen</code> installed.</span></li>
+          <li><span data-i18n="en">Generate the Xcode project, open it, assign your Apple Developer Signing Team, and run on your Apple TV (paired via Xcode → Devices and Simulators).</span></li>
         </ol>
 
         <div class="code-block">
           <div class="code-header">
             <span>tvOS Build Steps (macOS Terminal)</span>
-            <button type="button" class="copy-btn" data-copy-target="cmd-tvos" data-label-en="Copy" data-label-ru="Копировать">Copy</button>
+            <button type="button" class="copy-btn" data-copy-target="cmd-tvos" data-label-en="Copy">Copy</button>
           </div>
           <pre id="cmd-tvos">unzip CozyVoxelWorlds-tvos-v1.0.0.zip -d cozy-tvos
 cd cozy-tvos
